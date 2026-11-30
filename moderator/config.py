@@ -40,10 +40,34 @@ RATE_LIMIT_PER_MINUTE = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "10"))
 # Policy: a comment the model calls Clean but scores at least this toxic goes to a human.
 REVIEW_TOXICITY_THRESHOLD = int(os.environ.get("REVIEW_TOXICITY_THRESHOLD", "40"))
 
-# Admin endpoints need this token in the X-Admin-Token header. Without a configured token a random
-# one is generated at start-up and printed to the console, so the admin panel is never left open.
+# Admin endpoints need a token in the X-Admin-Token header. ADMIN_TOKENS="maria:<token>,ivan:<token>" gives each
+# moderator a token, and the name goes into the audit log with every override or deletion. Without it, ADMIN_TOKEN is
+# the single moderator "admin"; without either, a random token is generated at start-up and printed to the console,
+# so the admin panel is never left open.
+
+
+def parse_admin_tokens(value: str) -> dict[str, str]:
+    """"name:token,name:token" -> {name: token}. Names and tokens must be unique; tokens at least 8 characters."""
+    tokens: dict[str, str] = {}
+    for item in value.split(","):
+        name, sep, token = (part.strip() for part in item.partition(":"))
+        if not sep or not name or len(token) < 8:
+            raise ValueError(f"ADMIN_TOKENS: expected name:token (token of 8+ characters), got {item.strip()!r}")
+        if name in tokens or token in tokens.values():
+            raise ValueError(f"ADMIN_TOKENS: duplicate name or token for {name!r}")
+        tokens[name] = token
+    return tokens
+
+
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN") or secrets.token_urlsafe(16)
-if not os.environ.get("ADMIN_TOKEN"):
-    _banner = "=" * 64
-    print(f"\n{_banner}\n  Admin token for this run: {ADMIN_TOKEN}\n"
-          f"  Set ADMIN_TOKEN in .env to keep the same token between restarts.\n{_banner}\n", flush=True)
+if os.environ.get("ADMIN_TOKENS"):
+    ADMIN_TOKENS = parse_admin_tokens(os.environ["ADMIN_TOKENS"])
+else:
+    ADMIN_TOKENS = {"admin": ADMIN_TOKEN}
+    if not os.environ.get("ADMIN_TOKEN"):
+        _banner = "=" * 64
+        print(f"\n{_banner}\n  Admin token for this run: {ADMIN_TOKEN}\n"
+              f"  Set ADMIN_TOKEN in .env to keep the same token between restarts.\n{_banner}\n", flush=True)
+
+# Key for the hashes of personal data in the audit log. Empty = a random key kept in the database (audit_meta).
+AUDIT_HASH_KEY = os.environ.get("AUDIT_HASH_KEY", "")

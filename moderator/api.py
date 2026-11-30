@@ -3,11 +3,11 @@ import secrets
 import threading
 import time
 from collections import defaultdict, deque
-from typing import Literal
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, StringConstraints
 
 from . import config, db, pipeline
 
@@ -39,9 +39,19 @@ class RateLimiter:
 rate_limiter = RateLimiter(config.RATE_LIMIT_PER_MINUTE)
 
 
-def require_admin(x_admin_token: str = Header(default="")):
-    if not secrets.compare_digest(x_admin_token.encode(), config.ADMIN_TOKEN.encode()):
+def require_admin(x_admin_token: str = Header(default="")) -> str:
+    """The name of the moderator the token belongs to. Every token is compared, so timing does not reveal which."""
+    name = None
+    for candidate, token in config.ADMIN_TOKENS.items():
+        if secrets.compare_digest(x_admin_token.encode(), token.encode()):
+            name = candidate
+    if name is None:
         raise HTTPException(status_code=401, detail="Admin token required.")
+    return name
+
+
+# Why a moderator overrode or deleted a comment: required, kept in the audit log (personal data masked).
+Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=300)]
 
 
 class CommentSubmission(BaseModel):
@@ -52,6 +62,11 @@ class CommentSubmission(BaseModel):
 class ModerationAction(BaseModel):
     comment_id: int
     new_status: Literal["APPROVED", "REJECTED"]
+    reason: Reason
+
+
+class WithReason(BaseModel):
+    reason: Reason
 
 
 app = FastAPI(title="AI Content Moderation Guardrail Agent")
@@ -106,16 +121,24 @@ async def get_events(comment_id: int):
     return JSONResponse({"events": db.events(comment_id)})
 
 
-@app.post("/api/moderate", dependencies=[Depends(require_admin)])
-async def manual_override(action: ModerationAction):
-    if not db.set_status(action.comment_id, action.new_status):
+@app.get("/api/admin/audit/verify", dependencies=[Depends(require_admin)])
+async def verify_audit():
+    """Checks the hash chain of the audit log: ok, or the id of the first event that was changed or follows a
+    removed one."""
+    return JSONResponse(db.verify_audit_chain())
+
+
+@app.post("/api/moderate")
+async def manual_override(action: ModerationAction, moderator: str = Depends(require_admin)):
+    if not db.set_status(action.comment_id, action.new_status, moderator, action.reason):
         raise HTTPException(status_code=404, detail="Comment not found.")
     return JSONResponse({"status": "updated"})
 
 
-@app.delete("/api/admin/comments/{comment_id}", dependencies=[Depends(require_admin)])
-async def delete_comment(comment_id: int):
-    """Permanently remove a comment, e.g. one that contains someone's personal data."""
-    if not db.delete_comment(comment_id):
+@app.delete("/api/admin/comments/{comment_id}")
+async def delete_comment(comment_id: int, body: WithReason, moderator: str = Depends(require_admin)):
+    """Permanently remove a comment, e.g. one that contains someone's personal data. The audit log keeps who, when
+    and why, but none of the personal data."""
+    if not db.delete_comment(comment_id, moderator, body.reason):
         raise HTTPException(status_code=404, detail="Comment not found.")
     return JSONResponse({"status": "deleted"})

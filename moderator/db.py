@@ -1,10 +1,18 @@
-"""SQLite storage: the comments and an append-only audit log of every moderation event."""
+"""SQLite storage: the comments and an append-only audit log of every moderation event.
+
+The audit log keeps no personal data: detector findings are stored as kind, position and a keyed hash, and model or
+moderator text is masked before it is written. Rows cannot be updated or deleted (triggers), and each row carries a
+hash of the previous one, so a change made with the triggers removed is found by verify_audit_chain().
+"""
+import hashlib
+import hmac
 import json
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime
 
-from . import config
+from . import config, detectors
 
 STATUSES = ("APPROVED", "REJECTED", "NEEDS_REVIEW")
 SORT_ORDERS = {
@@ -63,8 +71,22 @@ def init_db():
                 action TEXT NOT NULL,     -- created | override | deleted
                 from_status TEXT,
                 to_status TEXT,
-                details TEXT              -- JSON: model, prompt version, latency, raw answer, findings
+                details TEXT              -- JSON: model, prompt version, latency, verdict, findings (no values)
             )""")
+        event_columns = {r["name"] for r in conn.execute("PRAGMA table_info(moderation_events)")}
+        for column in ("prev_hash", "hash"):
+            if column not in event_columns:
+                conn.execute(f"ALTER TABLE moderation_events ADD COLUMN {column} TEXT")
+        conn.execute("CREATE TABLE IF NOT EXISTS audit_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+        conn.execute("INSERT OR IGNORE INTO audit_meta (key, value) VALUES ('hash_key', ?)", (secrets.token_hex(32),))
+        if conn.execute("PRAGMA user_version").fetchone()[0] < AUDIT_SCHEMA_VERSION:
+            _migrate_events(conn)
+            conn.execute(f"PRAGMA user_version = {AUDIT_SCHEMA_VERSION}")
+        for statement in ("UPDATE", "DELETE"):
+            conn.execute(f"""
+                CREATE TRIGGER IF NOT EXISTS moderation_events_no_{statement.lower()}
+                BEFORE {statement} ON moderation_events
+                BEGIN SELECT RAISE(ABORT, 'moderation_events is append-only'); END""")
         if conn.execute("SELECT COUNT(*) FROM comments").fetchone()[0] == 0:
             now = _now()
             conn.executemany(
@@ -80,16 +102,96 @@ def init_db():
                 ])
 
 
-def _event(conn, comment_id, actor, action, from_status, to_status, details=None):
+# --- audit log ----------------------------------------------------------------------------------
+
+AUDIT_SCHEMA_VERSION = 1     # 1 = findings hashed, verdict parsed and masked, hash chain
+
+
+def _hash_key(conn) -> bytes:
+    if config.AUDIT_HASH_KEY:
+        return config.AUDIT_HASH_KEY.encode()
+    return conn.execute("SELECT value FROM audit_meta WHERE key = 'hash_key'").fetchone()[0].encode()
+
+
+def _fingerprint(key: bytes, value: str) -> str:
+    """12 hex of a keyed hash: the same value can be recognised again, but not read back or guessed offline."""
+    return hmac.new(key, value.encode(), hashlib.sha256).hexdigest()[:12]
+
+
+def _redact(conn, details: dict) -> dict:
+    """What may be stored: finding values become keyed hashes; free text is masked."""
+    details = dict(details)
+    if "findings" in details:
+        key = _hash_key(conn)
+        details["findings"] = [{k: v for k, v in f.items() if k != "value"}
+                               | ({"hash": _fingerprint(key, f["value"])} if "value" in f else {})
+                               for f in details["findings"]]
+    if "raw" in details:                       # rows written before schema version 1
+        try:
+            raw = json.loads(details.pop("raw"))
+            details["verdict"] = {k: raw.get(k) for k in ("decision", "category", "toxicity_score", "reason")}
+        except (TypeError, ValueError, AttributeError):
+            details["verdict"] = None
+    if isinstance(details.get("verdict"), dict) and isinstance(details["verdict"].get("reason"), str):
+        details["verdict"] = details["verdict"] | {"reason": detectors.mask(details["verdict"]["reason"])}
+    for text_field in ("error", "reason"):
+        if isinstance(details.get(text_field), str):
+            details[text_field] = detectors.mask(details[text_field])
+    return details
+
+
+def _event_hash(prev_hash: str, row) -> str:
+    canonical = json.dumps([row["comment_id"], row["at"], row["actor"], row["action"], row["from_status"],
+                            row["to_status"], row["details"]], ensure_ascii=False)
+    return hashlib.sha256(f"{prev_hash}\n{canonical}".encode()).hexdigest()
+
+
+def _last_hash(conn) -> str:
+    row = conn.execute("SELECT hash FROM moderation_events ORDER BY id DESC LIMIT 1").fetchone()
+    return (row[0] or "") if row else ""
+
+
+def _event(conn, comment_id, actor, action, from_status, to_status, details: dict):
+    details = _redact(conn, details)
+    row = {"comment_id": comment_id, "at": _now(), "actor": actor, "action": action, "from_status": from_status,
+           "to_status": to_status, "details": json.dumps(details, ensure_ascii=False) if details else None}
+    prev = _last_hash(conn)
     conn.execute(
-        "INSERT INTO moderation_events (comment_id, at, actor, action, from_status, to_status, details)"
-        " VALUES (?, ?, ?, ?, ?, ?, ?)",
-        (comment_id, _now(), actor, action, from_status, to_status,
-         json.dumps(details, ensure_ascii=False) if details else None))
+        "INSERT INTO moderation_events (comment_id, at, actor, action, from_status, to_status, details, prev_hash,"
+        " hash) VALUES (:comment_id, :at, :actor, :action, :from_status, :to_status, :details, :prev, :hash)",
+        row | {"prev": prev, "hash": _event_hash(prev, row)})
+
+
+def _migrate_events(conn):
+    """Once, for databases from before schema version 1: remove personal data from old rows and chain them."""
+    conn.execute("DROP TRIGGER IF EXISTS moderation_events_no_update")
+    conn.execute("DROP TRIGGER IF EXISTS moderation_events_no_delete")
+    prev = ""
+    for r in [dict(r) for r in conn.execute("SELECT * FROM moderation_events ORDER BY id")]:
+        details = _redact(conn, json.loads(r["details"])) if r["details"] else None
+        r["details"] = json.dumps(details, ensure_ascii=False) if details else None
+        r["prev_hash"], r["hash"] = prev, _event_hash(prev, r)
+        conn.execute("UPDATE moderation_events SET details = ?, prev_hash = ?, hash = ? WHERE id = ?",
+                     (r["details"], r["prev_hash"], r["hash"], r["id"]))
+        prev = r["hash"]
+
+
+def verify_audit_chain() -> dict:
+    """{"ok": True, "events": n}, or {"ok": False, "first_broken_id": id} for the first row that was changed or
+    follows a removed row. (Removing the newest rows cannot be seen from the chain alone; keeping a copy of the last
+    hash elsewhere would cover that.)"""
+    with connect() as conn:
+        prev, count = "", 0
+        for r in conn.execute("SELECT * FROM moderation_events ORDER BY id"):
+            if r["prev_hash"] != prev or r["hash"] != _event_hash(prev, r):
+                return {"ok": False, "first_broken_id": r["id"]}
+            prev, count = r["hash"], count + 1
+    return {"ok": True, "events": count}
 
 
 def add_comment(author, content, decision, details) -> int:
     with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")    # the chain needs the last hash and the insert under one write lock
         cur = conn.execute(
             "INSERT INTO comments (author, content, status, category, toxicity_score, ai_reason,"
             " created_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
@@ -99,25 +201,28 @@ def add_comment(author, content, decision, details) -> int:
         return cur.lastrowid
 
 
-def set_status(comment_id: int, status: str) -> bool:
+def set_status(comment_id: int, status: str, moderator: str, reason: str) -> bool:
     """A moderator's decision. Returns False if the comment does not exist."""
     with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM comments WHERE id = ?", (comment_id,)).fetchone()
         if row is None:
             return False
-        conn.execute("UPDATE comments SET status = ?, reviewed_by = 'human', reviewed_at = ? WHERE id = ?",
-                     (status, _now(), comment_id))
-        _event(conn, comment_id, "human", "override", row["status"], status)
+        conn.execute("UPDATE comments SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
+                     (status, moderator, _now(), comment_id))
+        _event(conn, comment_id, "human", "override", row["status"], status,
+               {"moderator": moderator, "reason": reason})
         return True
 
 
-def delete_comment(comment_id: int) -> bool:
+def delete_comment(comment_id: int, moderator: str, reason: str) -> bool:
     with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM comments WHERE id = ?", (comment_id,)).fetchone()
         if row is None:
             return False
         conn.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
-        _event(conn, comment_id, "human", "deleted", row["status"], None)
+        _event(conn, comment_id, "human", "deleted", row["status"], None, {"moderator": moderator, "reason": reason})
         return True
 
 

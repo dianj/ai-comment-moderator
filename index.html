@@ -31,6 +31,12 @@
         .badge.REJECTED { background: #7f1d1d; color: #fecaca; }
         .badge.NEEDS_REVIEW { background: #92400e; color: #fcd34d; }
         .admin-actions { margin-top: 10px; display: flex; gap: 8px; }
+        .reason-form { margin-top: 10px; padding: 10px 12px; border: 1px solid #475569; border-radius: 8px; background: #0f172a; }
+        .reason-form label { display: block; white-space: pre-line; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
+        .reason-form input { width: 100%; margin-bottom: 8px; }
+        .reason-form .reason-buttons { display: flex; gap: 8px; }
+        .reason-form .btn-confirm { background: #1d4ed8; color: white; }
+        .reason-form .btn-confirm:disabled { opacity: 0.5; cursor: not-allowed; }
         .btn-sm { padding: 5px 12px; border-radius: 6px; border: none; font-size: 12px; font-weight: bold; cursor: pointer; }
         .btn-approve { background: #047857; color: white; }
         .btn-reject { background: #b91c1c; color: white; }
@@ -197,7 +203,7 @@
                 sourceAi: 'AI',
                 sourceFallback: 'Fallback',
                 sourceSeed: 'Demo',
-                reviewedByHuman: 'Reviewed by moderator',
+                reviewedByHuman: 'Reviewed by {name}',
                 history: 'History',
                 noHistory: 'No recorded events.',
                 rule: 'rule',
@@ -212,7 +218,12 @@
                 approve: 'Approve',
                 block: 'Block',
                 delete: 'Delete',
-                confirmDelete: 'Delete comment #{id} permanently? This cannot be undone.',
+                confirmDelete: 'Delete comment #{id} permanently? This cannot be undone.\nWhy? (3–300 characters, kept in the audit log)',
+                reasonOverride: 'Why {status} for comment #{id}? (3–300 characters, kept in the audit log)',
+                confirm: 'Confirm',
+                cancel: 'Cancel',
+                reasonPlaceholder: 'Reason (at least 3 characters)',
+                actionFailed: 'The change was not saved.',
                 published: 'Comment published!',
                 toxicity: 'Toxicity',
                 blocked: 'The AI moderator blocked this comment.',
@@ -267,7 +278,7 @@
                 sourceAi: 'AI',
                 sourceFallback: 'Резервен режим',
                 sourceSeed: 'Демо',
-                reviewedByHuman: 'Прегледан от модератор',
+                reviewedByHuman: 'Прегледан от {name}',
                 history: 'История',
                 noHistory: 'Няма записани събития.',
                 rule: 'правило',
@@ -282,7 +293,12 @@
                 approve: 'Одобри ръчно',
                 block: 'Блокирай',
                 delete: 'Изтрий',
-                confirmDelete: 'Да изтрия ли коментар #{id} завинаги? Това не може да се отмени.',
+                confirmDelete: 'Да изтрия ли коментар #{id} завинаги? Това не може да се отмени.\nЗащо? (3–300 знака, пази се в одит лога)',
+                reasonOverride: 'Защо {status} за коментар #{id}? (3–300 знака, пази се в одит лога)',
+                confirm: 'Потвърди',
+                cancel: 'Отказ',
+                reasonPlaceholder: 'Причина (поне 3 знака)',
+                actionFailed: 'Промяната не е записана.',
                 published: 'Коментарът е публикуван!',
                 toxicity: 'Токсичност',
                 blocked: 'Коментарът е блокиран от AI модератора.',
@@ -422,14 +438,14 @@
                     <p style="margin-bottom: 8px;">${escapeHtml(c.content)}</p>
                     <div style="font-size: 12px; color: #94a3b8;">
                         <span class="source-tag">${escapeHtml(t(SOURCE_LABELS[c.decided_by] || 'sourceAi'))}</span>
-                        ${c.reviewed_by ? `<span class="source-tag reviewed">${escapeHtml(t('reviewedByHuman'))}</span>` : ''}
+                        ${c.reviewed_by ? `<span class="source-tag reviewed">${escapeHtml(t('reviewedByHuman').replace('{name}', c.reviewed_by))}</span>` : ''}
                         <strong>${escapeHtml(t('aiAnalysis'))}:</strong> ${escapeHtml(c.ai_reason)}
                     </div>
                     <div class="admin-actions">
-                        <button class="btn-sm btn-approve" onclick="overrideStatus(${id}, 'APPROVED')">${escapeHtml(t('approve'))}</button>
-                        <button class="btn-sm btn-reject" onclick="overrideStatus(${id}, 'REJECTED')">${escapeHtml(t('block'))}</button>
+                        <button class="btn-sm btn-approve" onclick="overrideStatus(${id}, 'APPROVED', this)">${escapeHtml(t('approve'))}</button>
+                        <button class="btn-sm btn-reject" onclick="overrideStatus(${id}, 'REJECTED', this)">${escapeHtml(t('block'))}</button>
                         <button class="btn-sm btn-ghost-sm" onclick="toggleHistory(${id}, this)">${escapeHtml(t('history'))}</button>
-                        <button class="btn-sm btn-delete" onclick="deleteComment(${id})">${escapeHtml(t('delete'))}</button>
+                        <button class="btn-sm btn-delete" onclick="deleteComment(${id}, this)">${escapeHtml(t('delete'))}</button>
                     </div>
                     <div class="history" id="history-${id}" hidden></div>
                 </div>`;
@@ -444,6 +460,7 @@
             if (d.model) parts.push(`${d.model} · prompt ${d.prompt_version}`);
             if (d.llm_latency_ms != null) parts.push(`${(d.llm_latency_ms / 1000).toFixed(1)} s`);
             if (d.findings && d.findings.length) parts.push(`${t('found')}: ${d.findings.map(f => f.kind).join(', ')}`);
+            if (d.moderator) parts.push(`${d.moderator}: “${d.reason}”`);
             if (d.error) parts.push(d.error);
             return parts.join(' · ');
         }
@@ -604,22 +621,62 @@
             if (document.getElementById('adminPanel').classList.contains('active')) loadAuditLog();
         }
 
-        async function overrideStatus(id, newStatus) {
-            await adminFetch('/api/moderate', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ comment_id: id, new_status: newStatus })
+        // Every override and deletion needs a reason; it is stored with the moderator's name. The form opens
+        // under the row of the button that asked; it resolves to the reason, or to null on Cancel / Escape.
+        let closeReasonForm = null;
+        function askReason(button, message) {
+            if (closeReasonForm) closeReasonForm(null);          // one open form at a time
+            const row = button.closest('.admin-actions, .block-row');
+            const form = document.createElement('div');
+            form.className = 'reason-form';
+            const inputId = `reason-${Date.now()}`;
+            form.innerHTML = `
+                <label for="${inputId}"></label>
+                <input type="text" id="${inputId}" maxlength="300" autocomplete="off">
+                <div class="reason-buttons">
+                    <button class="btn-sm btn-confirm" disabled>${escapeHtml(t('confirm'))}</button>
+                    <button class="btn-sm btn-ghost-sm">${escapeHtml(t('cancel'))}</button>
+                </div>`;
+            form.querySelector('label').textContent = message;
+            const input = form.querySelector('input');
+            const [confirmBtn, cancelBtn] = form.querySelectorAll('button');
+            input.placeholder = t('reasonPlaceholder');
+            row.after(form);
+            input.focus();
+            return new Promise(resolve => {
+                const close = value => { form.remove(); closeReasonForm = null; resolve(value); };
+                closeReasonForm = close;
+                const valid = () => input.value.trim().length >= 3;
+                input.addEventListener('input', () => { confirmBtn.disabled = !valid(); });
+                input.addEventListener('keydown', e => {
+                    if (e.key === 'Enter' && valid()) close(input.value.trim());
+                    if (e.key === 'Escape') close(null);
+                });
+                confirmBtn.addEventListener('click', () => close(input.value.trim()));
+                cancelBtn.addEventListener('click', () => close(null));
             });
+        }
+
+        async function sendAdminAction(url, options) {
+            const res = await adminFetch(url, { ...options, headers: { 'Content-Type': 'application/json' } });
+            if (!res.ok && res.status !== 401) alert(t('actionFailed'));
             loadComments();
             loadAuditLog();
         }
 
+        async function overrideStatus(id, newStatus, button) {
+            const reason = await askReason(button, t('reasonOverride').replace('{status}', newStatus).replace('{id}', id));
+            if (reason === null) return;
+            await sendAdminAction('/api/moderate', {
+                method: 'POST', body: JSON.stringify({ comment_id: id, new_status: newStatus, reason })
+            });
+        }
+
         applyLang();
-        async function deleteComment(id) {
-            if (!confirm(t('confirmDelete').replace('{id}', id))) return;
-            await adminFetch(`/api/admin/comments/${Number(id)}`, { method: 'DELETE' });
-            loadComments();
-            loadAuditLog();
+        async function deleteComment(id, button) {
+            const reason = await askReason(button, t('confirmDelete').replace('{id}', id));
+            if (reason === null) return;
+            await sendAdminAction(`/api/admin/comments/${Number(id)}`, { method: 'DELETE', body: JSON.stringify({ reason }) });
         }
 
         loadComments();

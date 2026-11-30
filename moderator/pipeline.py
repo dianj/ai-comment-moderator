@@ -14,7 +14,9 @@ log = logging.getLogger("moderator.pipeline")
 @dataclass
 class ModerationResult:
     decision: policy.Decision
-    details: dict = field(default_factory=dict)   # stored in the audit log
+    # Stored in the audit log. Findings still carry their values here; db.add_comment keeps only kind, position and
+    # a keyed hash. Model text is masked before it gets here.
+    details: dict = field(default_factory=dict)
 
 
 def gate_text(author: str, content: str) -> str:
@@ -24,7 +26,8 @@ def gate_text(author: str, content: str) -> str:
 async def moderate(author: str, content: str) -> ModerationResult:
     start = time.perf_counter()
     findings = detectors.scan(f"{author}\n{content}")
-    details = {"findings": [{"kind": f.kind, "value": f.value} for f in findings]}
+    details = {"findings": [{"kind": f.kind, "value": f.value, "start": f.start, "end": f.end}
+                            for f in findings]}
 
     decision = policy.decide_without_llm(content, detectors.personal_data(findings),
                                          detectors.is_trivially_empty(content))
@@ -38,13 +41,16 @@ async def moderate(author: str, content: str) -> ModerationResult:
             result = await llm.classify(author, content)
         except llm.LLMError as e:
             log.exception("Moderation call failed; queueing the comment for human review")
-            details["error"] = str(e)
+            details["error"] = detectors.mask(str(e))
             decision = policy.fallback()
         else:
             v = result.verdict
             decision = policy.decide_from_verdict(v.decision, v.category, v.toxicity_score, v.reason)
-            details.update(model_decision=v.decision, raw=result.raw, llm_latency_ms=result.latency_ms,
-                           reasoning_tokens=result.reasoning_tokens)
+            # The parsed verdict, not the raw answer: the reason may quote the comment, so it is masked.
+            details.update(model_decision=v.decision, llm_latency_ms=result.latency_ms,
+                           reasoning_tokens=result.reasoning_tokens,
+                           verdict={"decision": v.decision, "category": v.category,
+                                    "toxicity_score": v.toxicity_score, "reason": detectors.mask(v.reason)})
         if gate_task is not None:
             gate = await gate_task           # never raises: an unreachable model is an "unknown" decision
             details["gate"] = gate.record.model_dump(mode="json")

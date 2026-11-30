@@ -31,7 +31,7 @@ def test_feedback_banner_does_not_run_model_text(page, app_url, fake_lm):
 
 
 def test_admin_log_shows_html_as_text_after_login(page, app_url, fake_lm):
-    fake_lm.verdict("REJECTED", "Spam", 90, XSS)
+    fake_lm.verdict("NEEDS_REVIEW", "Borderline", 50, XSS)
     httpx.post(f"{app_url}/api/comments", json={"author": XSS, "content": XSS})
 
     page.goto(app_url)
@@ -81,7 +81,7 @@ def test_processing_indicator_while_the_model_works(page, app_url, fake_lm):
     assert page.get_attribute("#contentInput", "readonly") is None
 
 
-def test_admin_can_delete_a_comment_after_confirming(page, app_url):
+def test_admin_can_delete_a_comment_after_giving_a_reason(page, app_url, admin_headers):
     page.goto(app_url)
     page.click("#tabAdmin")
     page.fill("#adminTokenInput", ADMIN_TOKEN)
@@ -89,14 +89,47 @@ def test_admin_can_delete_a_comment_after_confirming(page, app_url):
     page.wait_for_selector("#auditLogList .comment-item")
     before = page.locator("#auditLogList .comment-item").count()
 
-    page.once("dialog", lambda d: d.dismiss())          # "Cancel" keeps the comment
+    dialogs = []
+    page.on("dialog", lambda d: (dialogs.append(d.message), d.dismiss()))   # no browser dialogs any more
+
     page.locator("#auditLogList .btn-delete").first.click()
-    page.wait_for_timeout(300)
+    form = page.locator(".reason-form")
+    assert "Delete comment" in form.locator("label").inner_text()
+    form.get_by_role("button", name="Cancel").click()                    # Cancel keeps the comment
+    form.wait_for(state="detached")
     assert page.locator("#auditLogList .comment-item").count() == before
 
-    page.once("dialog", lambda d: d.accept())
+    first = page.locator("#auditLogList .comment-item").first.inner_text()
+    cid = int(first.split("—")[0].strip().lstrip("#"))
     page.locator("#auditLogList .btn-delete").first.click()
+    form.locator("input").fill("no")
+    assert form.get_by_role("button", name="Confirm").is_disabled()     # under 3 characters
+    form.locator("input").fill("Spam link")
+    form.get_by_role("button", name="Confirm").click()
     page.wait_for_function(f"document.querySelectorAll('#auditLogList .comment-item').length === {before - 1}")
+    assert dialogs == []
+    events = httpx.get(f"{app_url}/api/admin/comments/{cid}/events", headers=admin_headers).json()["events"]
+    assert events[-1]["details"] == {"moderator": "admin", "reason": "Spam link"}
+
+
+def test_override_asks_for_a_reason_and_cancel_changes_nothing(page, app_url, fake_lm, admin_headers):
+    fake_lm.verdict("NEEDS_REVIEW", "Borderline", 40, "Sarcasm.")
+    cid = httpx.post(f"{app_url}/api/comments", json={"author": "Ana", "content": "Sure, genius."}).json()["id"]
+    _login(page, app_url)
+    item = page.locator("#auditLogList .comment-item").first
+
+    item.get_by_role("button", name="Approve").click()
+    item.locator(".reason-form input").fill("Irony")
+    item.locator(".reason-form input").press("Escape")                  # Escape cancels
+    item.locator(".reason-form").wait_for(state="detached")
+    assert len(httpx.get(f"{app_url}/api/admin/comments/{cid}/events", headers=admin_headers).json()["events"]) == 1
+
+    item.get_by_role("button", name="Approve").click()
+    item.locator(".reason-form input").fill("Irony, not an insult")
+    item.locator(".reason-form input").press("Enter")                   # Enter confirms
+    page.wait_for_selector("#auditLogList .comment-item >> text=Reviewed by admin")
+    events = httpx.get(f"{app_url}/api/admin/comments/{cid}/events", headers=admin_headers).json()["events"]
+    assert events[-1]["details"] == {"moderator": "admin", "reason": "Irony, not an insult"}
 
 
 def test_waiting_messages_change_as_time_passes(page, app_url, fake_lm):
@@ -167,19 +200,20 @@ def test_admin_load_more_pages_through_the_log(page, app_url, fake_lm):
 
 
 def test_admin_sees_who_decided_and_the_history(page, app_url, fake_lm, admin_headers):
-    r = httpx.post(f"{app_url}/api/comments", json={"author": "Ivan", "content": "Call me on 0888 123 456"})
+    r = httpx.post(f"{app_url}/api/comments", json={"author": "Ivan", "content": "See https://example.org !!!"})
     cid = r.json()["id"]
-    httpx.post(f"{app_url}/api/moderate", json={"comment_id": cid, "new_status": "APPROVED"}, headers=admin_headers)
+    httpx.post(f"{app_url}/api/moderate", json={"comment_id": cid, "new_status": "REJECTED", "reason": "Checked."},
+               headers=admin_headers)
 
     _login(page, app_url)
     item = page.locator("#auditLogList .comment-item").first
-    assert "Rule" in item.inner_text() and "Reviewed by moderator" in item.inner_text()
+    assert "AI" in item.inner_text() and "Reviewed by admin" in item.inner_text()
     item.get_by_role("button", name="History").click()
     history = page.locator(f"#history-{cid}")
     history.wait_for(state="visible")
     text = history.inner_text()
-    assert "Detector — decided" in text and "pii-detector" in text and "phone" in text
-    assert "Moderator — changed" in text and "REJECTED → APPROVED" in text
+    assert "AI — decided" in text and "rule: clean" in text and "found: url" in text
+    assert "Moderator — changed" in text and "APPROVED → REJECTED" in text and "admin: “Checked.”" in text
 
 
 def test_both_tabs_have_no_axe_violations(page, app_url, fake_lm):

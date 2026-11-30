@@ -9,18 +9,19 @@ def post(client, content, author="Тест"):
 # --- admin endpoints need the token -------------------------------------------------------
 
 def test_override_without_token_is_refused(client):
-    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED"})
+    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED", "reason": "Checked."})
     assert r.status_code == 401
 
 
 def test_override_with_wrong_token_is_refused(client):
-    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED"},
+    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED", "reason": "Checked."},
                     headers={"X-Admin-Token": "guess"})
     assert r.status_code == 401
 
 
 def test_override_with_token_works(client, admin_headers):
-    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED"}, headers=admin_headers)
+    r = client.post("/api/moderate", json={"comment_id": 3, "new_status": "APPROVED", "reason": "Checked."},
+                    headers=admin_headers)
     assert r.status_code == 200
     public = client.get("/api/comments").json()["public"]
     assert any(c["id"] == 3 for c in public)
@@ -48,11 +49,12 @@ def test_audit_log_with_token_shows_everything(client, fake_lm, admin_headers):
 
 def test_repeated_override_does_not_stack_the_note(client, admin_headers):
     for status in ("APPROVED", "REJECTED", "APPROVED"):
-        client.post("/api/moderate", json={"comment_id": 3, "new_status": status}, headers=admin_headers)
+        client.post("/api/moderate", json={"comment_id": 3, "new_status": status, "reason": "Checked."},
+                    headers=admin_headers)
     log = client.get("/api/admin/comments", headers=admin_headers).json()["audit_log"]
     row = next(c for c in log if c["id"] == 3)
     assert "Override" not in row["ai_reason"]       # the AI's reason stays as the AI wrote it
-    assert row["reviewed_by"] == "human" and row["status"] == "APPROVED"
+    assert row["reviewed_by"] == "admin" and row["status"] == "APPROVED"
 
 
 # --- input limits ---------------------------------------------------------------------------
@@ -111,7 +113,7 @@ def test_delete_needs_token(client):
 
 
 def test_delete_removes_the_comment_everywhere(client, admin_headers):
-    r = client.delete("/api/admin/comments/1", headers=admin_headers)
+    r = client.request("DELETE", "/api/admin/comments/1", headers=admin_headers, json={"reason": "Spam."})
     assert r.status_code == 200
     assert all(c["id"] != 1 for c in client.get("/api/comments").json()["public"])
     log = client.get("/api/admin/comments", headers=admin_headers).json()["audit_log"]
@@ -119,4 +121,5 @@ def test_delete_removes_the_comment_everywhere(client, admin_headers):
 
 
 def test_delete_unknown_comment_is_404(client, admin_headers):
-    assert client.delete("/api/admin/comments/9999", headers=admin_headers).status_code == 404
+    assert client.request("DELETE", "/api/admin/comments/9999", headers=admin_headers,
+                          json={"reason": "Spam."}).status_code == 404

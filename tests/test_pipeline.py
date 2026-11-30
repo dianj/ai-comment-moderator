@@ -104,7 +104,7 @@ def test_ai_decision_is_audited_with_model_and_prompt_version(client, fake_lm, a
     assert (created["actor"], created["action"], created["to_status"]) == ("ai", "created", "APPROVED")
     d = created["details"]
     assert d["model"] == "gemma-4-26b-a4b-it" and d["prompt_version"] and d["model_decision"] == "APPROVED"
-    assert '"category": "Clean"' in d["raw"]
+    assert d["verdict"] == {"decision": "APPROVED", "category": "Clean", "toxicity_score": 3, "reason": "Fine."}
     assert d["llm_latency_ms"] >= 0
 
 
@@ -112,15 +112,18 @@ def test_rule_decision_is_audited_with_findings(client, admin_headers):
     cid = post(client, "Обадете се на 0888 123 456")["id"]
     [created] = events(client, admin_headers, cid)
     assert created["actor"] == "rule"
-    assert created["details"]["findings"] == [{"kind": "phone", "value": "0888 123 456"}]
+    [finding] = created["details"]["findings"]
+    assert (finding["kind"], finding["start"], finding["end"]) == ("phone", 19, 31)   # offsets in "author\ncomment"
+    assert "value" not in finding
 
 
 def test_overrides_and_delete_are_appended_to_the_history(client, fake_lm, admin_headers):
     fake_lm.verdict("NEEDS_REVIEW", "Borderline", 40, "sarcasm")
     cid = post(client, "Sure, another expert")["id"]
     for status in ("APPROVED", "REJECTED"):
-        client.post("/api/moderate", json={"comment_id": cid, "new_status": status}, headers=admin_headers)
-    client.delete(f"/api/admin/comments/{cid}", headers=admin_headers)
+        client.post("/api/moderate", json={"comment_id": cid, "new_status": status, "reason": "Checked."},
+                    headers=admin_headers)
+    client.request("DELETE", f"/api/admin/comments/{cid}", headers=admin_headers, json={"reason": "Off topic."})
 
     history = [(e["actor"], e["action"], e["from_status"], e["to_status"]) for e in events(client, admin_headers, cid)]
     assert history == [
@@ -136,7 +139,8 @@ def test_events_need_the_admin_token(client):
 
 
 def test_override_of_unknown_comment_is_404(client, admin_headers):
-    r = client.post("/api/moderate", json={"comment_id": 9999, "new_status": "APPROVED"}, headers=admin_headers)
+    r = client.post("/api/moderate", json={"comment_id": 9999, "new_status": "APPROVED", "reason": "Checked."},
+                    headers=admin_headers)
     assert r.status_code == 404
 
 
