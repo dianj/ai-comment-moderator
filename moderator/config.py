@@ -37,6 +37,12 @@ MAX_AUTHOR_CHARS = 80
 MAX_COMMENT_CHARS = int(os.environ.get("MAX_COMMENT_CHARS", "2000"))
 RATE_LIMIT_PER_MINUTE = int(os.environ.get("RATE_LIMIT_PER_MINUTE", "10"))
 
+# Repeat offenders (moderator/strikes.py): rejected comments are not stored; the Nth rejection within the window
+# blocks the visitor (a keyed hash of the IP) for BLOCK_HOURS.
+STRIKE_WINDOW_H = int(os.environ.get("STRIKE_WINDOW_H", "24"))
+BLOCK_AFTER_REJECTIONS = max(2, int(os.environ.get("BLOCK_AFTER_REJECTIONS", "4")))
+BLOCK_HOURS = int(os.environ.get("BLOCK_HOURS", "24"))
+
 # Policy: a comment the model calls Clean but scores at least this toxic goes to a human.
 REVIEW_TOXICITY_THRESHOLD = int(os.environ.get("REVIEW_TOXICITY_THRESHOLD", "40"))
 

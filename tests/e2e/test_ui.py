@@ -224,3 +224,34 @@ def test_both_tabs_have_no_axe_violations(page, app_url, fake_lm):
     _login(page, app_url)
     page.wait_for_selector("#auditLogList .btn-approve")
     assert_no_axe_violations(page)
+
+
+def test_repeated_rejections_block_the_visitor_and_a_moderator_can_unblock(page, app_url, fake_lm):
+    for i in range(3):                                     # the browser and httpx share the address 127.0.0.1
+        fake_lm.verdict("REJECTED", "Spam", 90, "Advertising.")
+        httpx.post(f"{app_url}/api/comments", json={"author": "Bot", "content": f"cheap ads {i}"})
+    page.goto(app_url)
+    fake_lm.verdict("REJECTED", "Spam", 90, "Advertising.")
+    page.fill("#contentInput", "cheap ads 3")
+    page.click("#submitBtn")                               # the fourth rejection blocks
+    page.wait_for_selector("#feedbackBanner >> text=now blocked from commenting")
+    assert page.locator("#submitBtn").is_disabled()
+    page.reload()                                          # still disabled when the page is opened again
+    page.wait_for_selector("#blockedNotice >> text=blocked from commenting until")
+    assert page.locator("#submitBtn").is_disabled()
+
+    _login(page, app_url)
+    box = page.locator("#rejectionsBox")
+    box.locator("text=Spam 4").wait_for()
+    assert "4 rejected" in box.inner_text()
+    box.get_by_role("button", name="Unblock").click()
+    box.locator(".reason-form input").fill("Talked to the sender")
+    box.get_by_role("button", name="Confirm").click()
+    box.get_by_role("button", name="Unblock").wait_for(state="detached")
+    actions = page.locator("#actionsBox")
+    actions.locator("summary").click()
+    actions.locator("text=Talked to the sender").wait_for()
+    assert "admin unblocked visitor" in actions.inner_text()
+    page.click("#tabPublic")
+    page.reload()
+    page.wait_for_function("!document.getElementById('submitBtn').disabled")

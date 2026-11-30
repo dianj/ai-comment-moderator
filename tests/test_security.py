@@ -40,11 +40,17 @@ def test_audit_log_needs_token(client):
     assert client.get("/api/admin/comments").status_code == 401
 
 
-def test_audit_log_with_token_shows_everything(client, fake_lm, admin_headers):
-    fake_lm.verdict("REJECTED", "PII", 90, "Съдържа ЕГН.")
+def test_audit_log_with_token_shows_comments_waiting_for_review(client, fake_lm, admin_headers):
+    fake_lm.verdict("NEEDS_REVIEW", "Borderline", 40, "Sarcasm.")
+    post(client, "Sure, another genius")
+    log = client.get("/api/admin/comments", headers=admin_headers).json()["audit_log"]
+    assert any(c["content"] == "Sure, another genius" for c in log)
+
+
+def test_rejected_personal_data_is_not_kept_even_for_moderators(client, admin_headers):
     post(client, "ЕГН-то на съседа ми е 8503154126")
     log = client.get("/api/admin/comments", headers=admin_headers).json()["audit_log"]
-    assert any("8503154126" in c["content"] for c in log)
+    assert "8503154126" not in str(log)
 
 
 def test_repeated_override_does_not_stack_the_note(client, admin_headers):

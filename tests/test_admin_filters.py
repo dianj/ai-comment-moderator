@@ -1,19 +1,25 @@
 """Admin log filtering, sorting and paging. Demo seed: #1 APPROVED Clean 2, #2 APPROVED Clean 0, #3 REJECTED Spam 88."""
 import pytest
 
+from moderator import db
+from moderator.policy import Decision
+
 
 @pytest.fixture()
 def seeded(client, fake_lm):
-    """Add a mix of verdicts on top of the 3 demo comments (ids 4-8)."""
+    """Add a mix of verdicts on top of the 3 demo comments (ids 4-8). Rejected comments from the public form are no
+    longer stored, so the rejected rows are written directly, as a moderator's Block or older data would leave them."""
     for verdict, text in [
-        (("REJECTED", "Profanity", 92, "insult"), "You idiot"),
+        (Decision("REJECTED", "Profanity", 92, "insult", "abusive-category", "ai"), "You idiot"),
         (("NEEDS_REVIEW", "Low Quality", 10, "test post"), "Testing testing"),
         (("NEEDS_REVIEW", "Borderline", 45, "sarcasm"), "Sure, another expert"),
-        (None, "Call Ivan on 0888 123 456"),  # decided by the phone detector (PII, 80), no LLM call
+        (Decision("REJECTED", "PII", 80, "phone", "pii-detector", "rule"), "Call Ivan on 0888 123 456"),
         (("APPROVED", "Clean", 5, "fine"), "Great article about Gemma"),
     ]:
-        if verdict:
-            fake_lm.verdict(*verdict)
+        if isinstance(verdict, Decision):
+            db.add_comment("Тест", text, verdict, {})
+            continue
+        fake_lm.verdict(*verdict)
         assert client.post("/api/comments", json={"author": "Тест", "content": text}).status_code == 200
 
 

@@ -9,7 +9,8 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field, StringConstraints
 
-from . import config, db, pipeline
+from . import config, db, pipeline, policy, strikes
+from .detectors import looks_bulgarian
 
 
 class RateLimiter:
@@ -84,6 +85,14 @@ async def get_comments():
     return JSONResponse({"public": db.public_comments()})
 
 
+@app.get("/api/visitor")
+async def get_visitor(request: Request):
+    """Whether this visitor is blocked, so the page can disable the form. The server refuses their comments anyway."""
+    client_ip = request.client.host if request.client else "unknown"
+    until = db.active_block(db.keyed_hash(f"ip:{client_ip}"), strikes.now())
+    return JSONResponse({"blocked_until": strikes.format_time(until) if until else None})
+
+
 @app.post("/api/comments")
 async def post_comment(payload: CommentSubmission, request: Request):
     author = payload.author.strip() or "Anonymous"
@@ -94,11 +103,37 @@ async def post_comment(payload: CommentSubmission, request: Request):
     if not rate_limiter.allow(client_ip):
         return JSONResponse({"error": "Too many comments. Please wait a minute."}, status_code=429)
 
-    result = await pipeline.moderate(author, content)
-    d = result.decision
-    comment_id = db.add_comment(author, content, d, result.details)
-    return JSONResponse({"id": comment_id, "status": d.status, "category": d.category,
-                         "toxicity_score": d.toxicity_score, "reason": d.reason})
+    lang = "bg" if looks_bulgarian(content) else "en"
+    now = strikes.now()
+    visitor = db.keyed_hash(f"ip:{client_ip}")
+    if until := db.active_block(visitor, now):
+        return JSONResponse({"error": strikes.blocked_message(until, lang),
+                             "blocked_until": strikes.format_time(until)}, status_code=403)
+
+    text_key = db.keyed_hash(f"text:{strikes.text_key_source(content)}")
+    count, same = db.strike_state(visitor, text_key, strikes.window_start(now))
+    if same:            # the same text was rejected before: same answer, no model call
+        d = policy.Decision("REJECTED", same["category"], same["toxicity_score"], "", "repeat", "rule")
+        details = {}
+    else:
+        result = await pipeline.moderate(author, content)
+        d, details = result.decision, result.details
+        if d.status != "REJECTED":
+            comment_id = db.add_comment(author, content, d, details)
+            return JSONResponse({"id": comment_id, "status": d.status, "category": d.category,
+                                 "toxicity_score": d.toxicity_score, "reason": d.reason})
+
+    # Rejected: nothing of the comment is stored, the visitor gets a strike.
+    strike = count + 1
+    db.record_rejection(visitor, text_key, now, d, details, bool(same), strikes.window_start(now))
+    blocked_until = None
+    if strike >= config.BLOCK_AFTER_REJECTIONS:
+        until = now + config.BLOCK_HOURS * 3600
+        db.block_visitor(visitor, now, until, strike)
+        blocked_until = strikes.format_time(until)
+    return JSONResponse({"id": None, "status": "REJECTED", "category": d.category, "toxicity_score": d.toxicity_score,
+                         "reason": strikes.message(strike, bool(same), d.reason, lang), "strikes": strike,
+                         "blocked_until": blocked_until})
 
 
 @app.get("/api/admin/comments", dependencies=[Depends(require_admin)])
@@ -142,3 +177,27 @@ async def delete_comment(comment_id: int, body: WithReason, moderator: str = Dep
     if not db.delete_comment(comment_id, moderator, body.reason):
         raise HTTPException(status_code=404, detail="Comment not found.")
     return JSONResponse({"status": "deleted"})
+
+
+@app.get("/api/admin/rejections", dependencies=[Depends(require_admin)])
+async def get_rejections():
+    """Rejected comments are not stored: how many there were in the strike window, by category, and who is blocked."""
+    now = strikes.now()
+    summary = db.rejection_summary(strikes.window_start(now), now)
+    for b in summary["blocked"]:
+        b["until"] = strikes.format_time(b["until"])
+    return JSONResponse({**summary, "window_hours": config.STRIKE_WINDOW_H})
+
+
+@app.post("/api/admin/blocks/{block_id}/lift")
+async def lift_block(block_id: int, body: WithReason, moderator: str = Depends(require_admin)):
+    """A moderator ends a visitor's block early; the visitor's strikes start again from zero."""
+    if not db.lift_block(block_id, strikes.now(), moderator, body.reason):
+        raise HTTPException(status_code=404, detail="No active block with this id.")
+    return JSONResponse({"status": "lifted"})
+
+
+@app.get("/api/admin/actions", dependencies=[Depends(require_admin)])
+async def get_recent_actions(limit: int = Query(default=20, ge=1, le=100)):
+    """The latest deletions and unblocks, with who and why: actions that no longer show in the comment list."""
+    return JSONResponse({"actions": db.recent_actions(limit)})

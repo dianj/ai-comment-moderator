@@ -82,6 +82,34 @@ def init_db():
         if conn.execute("PRAGMA user_version").fetchone()[0] < AUDIT_SCHEMA_VERSION:
             _migrate_events(conn)
             conn.execute(f"PRAGMA user_version = {AUDIT_SCHEMA_VERSION}")
+        # Rejected comments are not stored (moderator/strikes.py): only what was decided, never the text or the IP.
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS rejected_attempts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                ts INTEGER NOT NULL,
+                visitor TEXT,             -- keyed hash of the IP; cleared when the strike window has passed
+                text_key TEXT,            -- keyed hash of the normalised text, to answer a repeat without the model
+                is_repeat INTEGER NOT NULL DEFAULT 0,
+                category TEXT,
+                toxicity_score INTEGER,
+                rule TEXT,
+                decided_by TEXT,
+                model TEXT,
+                prompt_version TEXT,
+                findings TEXT             -- kinds only, e.g. "phone,email"
+            )""")
+        conn.execute("CREATE INDEX IF NOT EXISTS rejected_attempts_visitor ON rejected_attempts (visitor, ts)")
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS visitor_blocks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                visitor TEXT,
+                created_ts INTEGER NOT NULL,
+                until_ts INTEGER NOT NULL,
+                attempts INTEGER NOT NULL,
+                lifted_ts INTEGER,
+                lifted_by TEXT,
+                lift_reason TEXT
+            )""")
         for statement in ("UPDATE", "DELETE"):
             conn.execute(f"""
                 CREATE TRIGGER IF NOT EXISTS moderation_events_no_{statement.lower()}
@@ -111,6 +139,12 @@ def _hash_key(conn) -> bytes:
     if config.AUDIT_HASH_KEY:
         return config.AUDIT_HASH_KEY.encode()
     return conn.execute("SELECT value FROM audit_meta WHERE key = 'hash_key'").fetchone()[0].encode()
+
+
+def keyed_hash(value: str) -> str:
+    """16 hex of a keyed hash, for values that must be recognised again but never stored (an IP, a rejected text)."""
+    with connect() as conn:
+        return hmac.new(_hash_key(conn), value.encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def _fingerprint(key: bytes, value: str) -> str:
@@ -268,3 +302,85 @@ def events(comment_id: int) -> list[dict]:
     for r in rows:
         r["details"] = json.loads(r["details"]) if r["details"] else None
     return rows
+
+
+# --- rejected attempts and visitor blocks (moderator/strikes.py) --------------------------------
+
+def active_block(visitor: str, now: int) -> int | None:
+    """The end of the visitor's current block, or None."""
+    with connect() as conn:
+        row = conn.execute("SELECT MAX(until_ts) FROM visitor_blocks WHERE visitor = ? AND lifted_ts IS NULL"
+                           " AND until_ts > ?", (visitor, now)).fetchone()
+    return row[0]
+
+
+def strike_state(visitor: str, text_key: str, since: int) -> tuple[int, dict | None]:
+    """Rejections of this visitor since `since` (or since a moderator lifted their last block), and the earlier
+    rejection of the same text, if any."""
+    with connect() as conn:
+        lifted = conn.execute("SELECT MAX(lifted_ts) FROM visitor_blocks WHERE visitor = ?", (visitor,)).fetchone()[0]
+        since = max(since, lifted or 0)
+        count = conn.execute("SELECT COUNT(*) FROM rejected_attempts WHERE visitor = ? AND ts > ?",
+                             (visitor, since)).fetchone()[0]
+        same = conn.execute("SELECT category, toxicity_score FROM rejected_attempts WHERE visitor = ? AND ts > ?"
+                            " AND text_key = ? ORDER BY id DESC LIMIT 1", (visitor, since, text_key)).fetchone()
+    return count, dict(same) if same else None
+
+
+def record_rejection(visitor: str, text_key: str, now: int, decision, details: dict, is_repeat: bool,
+                     forget_before: int):
+    kinds = ",".join(dict.fromkeys(f["kind"] for f in details.get("findings", []))) or None
+    with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        # Visitor and text hashes are only needed inside the strike window.
+        conn.execute("UPDATE rejected_attempts SET visitor = NULL, text_key = NULL"
+                     " WHERE ts <= ? AND visitor IS NOT NULL", (forget_before,))
+        conn.execute("UPDATE visitor_blocks SET visitor = NULL WHERE until_ts <= ? AND created_ts <= ?",
+                     (forget_before, forget_before))
+        conn.execute(
+            "INSERT INTO rejected_attempts (ts, visitor, text_key, is_repeat, category, toxicity_score, rule,"
+            " decided_by, model, prompt_version, findings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (now, visitor, text_key, int(is_repeat), decision.category, decision.toxicity_score, decision.rule,
+             decision.decided_by, details.get("model"), details.get("prompt_version"), kinds))
+
+
+def block_visitor(visitor: str, now: int, until: int, attempts: int):
+    with connect() as conn:
+        conn.execute("INSERT INTO visitor_blocks (visitor, created_ts, until_ts, attempts) VALUES (?, ?, ?, ?)",
+                     (visitor, now, until, attempts))
+
+
+def lift_block(block_id: int, now: int, moderator: str, reason: str) -> bool:
+    """False if there is no such block or it is no longer active."""
+    with connect() as conn:
+        cur = conn.execute("UPDATE visitor_blocks SET lifted_ts = ?, lifted_by = ?, lift_reason = ?"
+                           " WHERE id = ? AND lifted_ts IS NULL AND until_ts > ?",
+                           (now, moderator, detectors.mask(reason), block_id, now))
+        return cur.rowcount == 1
+
+
+def rejection_summary(since: int, now: int) -> dict:
+    with connect() as conn:
+        by_category = {r[0]: r[1] for r in conn.execute(
+            "SELECT category, COUNT(*) FROM rejected_attempts WHERE ts > ? GROUP BY category ORDER BY 2 DESC, 1",
+            (since,))}
+        blocked = [{"id": r["id"], "visitor": r["visitor"][:8], "until": r["until_ts"], "attempts": r["attempts"]}
+                   for r in conn.execute("SELECT * FROM visitor_blocks WHERE lifted_ts IS NULL AND until_ts > ?"
+                                         " ORDER BY until_ts DESC", (now,))]
+    return {"total": sum(by_category.values()), "by_category": by_category, "blocked": blocked}
+
+
+def recent_actions(limit: int) -> list[dict]:
+    """Moderator actions that leave no row in the comment list: deletions and lifted blocks, newest first."""
+    with connect() as conn:
+        deleted = [{"ts": datetime.strptime(r["at"], "%Y-%m-%d %H:%M:%S").timestamp(), "action": "deleted",
+                    "target": f"comment #{r['comment_id']}", **json.loads(r["details"] or "{}")}
+                   for r in conn.execute("SELECT comment_id, at, details FROM moderation_events"
+                                         " WHERE action = 'deleted' ORDER BY id DESC LIMIT ?", (limit,))]
+        lifted = [{"ts": r["lifted_ts"], "action": "unblocked", "target": f"visitor {(r['visitor'] or '')[:8]}".strip(),
+                   "moderator": r["lifted_by"], "reason": r["lift_reason"]}
+                  for r in conn.execute("SELECT * FROM visitor_blocks WHERE lifted_ts IS NOT NULL"
+                                        " ORDER BY lifted_ts DESC LIMIT ?", (limit,))]
+    actions = sorted(deleted + lifted, key=lambda a: a["ts"], reverse=True)[:limit]
+    return [{"at": datetime.fromtimestamp(a["ts"]).strftime("%Y-%m-%d %H:%M"), "action": a["action"],
+             "target": a["target"], "moderator": a.get("moderator"), "reason": a.get("reason")} for a in actions]

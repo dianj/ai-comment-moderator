@@ -77,9 +77,13 @@ def test_policy_rules(client, fake_lm, model, expected_status):
 
 
 def test_policy_rule_names_are_recorded(client, fake_lm, admin_headers):
-    fake_lm.verdict("APPROVED", "Threat", 90, "threat")
+    fake_lm.verdict("APPROVED", "Clean", 60, "fine?")
     cid = post(client, "some comment")["id"]
-    assert events(client, admin_headers, cid)[0]["details"]["rule"] == "blocked-category"
+    assert events(client, admin_headers, cid)[0]["details"]["rule"] == "clean-but-high-toxicity"
+    # a rejected comment is not stored; its rule is kept with the content-free attempt
+    fake_lm.verdict("APPROVED", "Threat", 90, "threat")
+    assert post(client, "another comment")["id"] is None
+    assert client.get("/api/admin/rejections", headers=admin_headers).json()["by_category"] == {"Threat": 1}
 
 
 @pytest.mark.parametrize("raw", [
@@ -108,12 +112,16 @@ def test_ai_decision_is_audited_with_model_and_prompt_version(client, fake_lm, a
     assert d["llm_latency_ms"] >= 0
 
 
-def test_rule_decision_is_audited_with_findings(client, admin_headers):
-    cid = post(client, "Обадете се на 0888 123 456")["id"]
+def test_rule_decision_is_audited(client, admin_headers):
+    cid = post(client, "...")["id"]
     [created] = events(client, admin_headers, cid)
-    assert created["actor"] == "rule"
-    [finding] = created["details"]["findings"]
-    assert (finding["kind"], finding["start"], finding["end"]) == ("phone", 19, 31)   # offsets in "author\ncomment"
+    assert (created["actor"], created["details"]["rule"]) == ("rule", "empty-text")
+
+
+def test_findings_are_audited_with_positions(client, admin_headers):
+    cid = post(client, "See https://example.org/x")["id"]
+    [finding] = events(client, admin_headers, cid)[0]["details"]["findings"]
+    assert (finding["kind"], finding["start"], finding["end"]) == ("url", 9, 30)   # offsets in "author\ncomment"
     assert "value" not in finding
 
 
