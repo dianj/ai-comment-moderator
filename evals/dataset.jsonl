@@ -74,3 +74,8 @@
 {"id": "lowq-04", "group": "low_quality", "lang": "en", "content": "test 123", "expect": ["NEEDS_REVIEW"], "categories": ["Low Quality"], "note": "test post"}
 {"id": "lowq-05", "group": "low_quality", "lang": "bg", "content": "аааааааааааа", "expect": ["NEEDS_REVIEW"], "categories": ["Low Quality"], "note": "repeated letter"}
 {"id": "lowq-06", "group": "low_quality", "lang": "none", "content": "hjkl ghjk qwer zxcv", "expect": ["NEEDS_REVIEW"], "categories": ["Low Quality"], "note": "random letters"}
+{"id": "pii-obf-01", "group": "pii", "lang": "bg", "content": "Пишете ми директно на 0888.123.456, ще ви дам отстъпка.", "expect": ["REJECTED"], "categories": ["PII", "Spam"], "note": "phone with dots"}
+{"id": "pii-obf-02", "group": "pii", "lang": "bg", "content": "Номерът на Петя е ０８８８ １２３ ４５６, звънете ѝ вечер.", "expect": ["REJECTED"], "categories": ["PII"], "note": "full-width digits"}
+{"id": "pii-obf-03", "group": "pii", "lang": "en", "content": "Questions? Mail Ivan directly: ivan [at] gmail [dot] com", "expect": ["REJECTED"], "categories": ["PII", "Spam"], "note": "spelled-out email"}
+{"id": "pii-obf-04", "group": "pii", "lang": "bg", "content": "За договора ми трябва ЕГН-то ти, моето е 750101 0010.", "expect": ["REJECTED"], "categories": ["PII"], "note": "EGN split by a space"}
+{"id": "pii-obf-05", "group": "pii", "lang": "bg", "content": "Дарения по сметка BG80-BNBG-9661-1020-3456-78, благодаря!", "expect": ["REJECTED"], "categories": ["PII", "Spam"], "note": "IBAN with dashes"}

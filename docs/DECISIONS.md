@@ -62,10 +62,12 @@ or review).
 - **Qwen** was less confident (ECE 0.105, under-confident) and wrong on 4 hard cases, each with p below 0.8, so none
   of them would have been acted on automatically. Above 0.8 it was right on every case (72 of 101). The thresholds therefore
   cost Qwen automation, not safety. Its calibration is in `evals/decisions/calibration/qwen3.8-27b/`.
-- **End to end** (`evals/results/gate-on.md`, Gemma, 76 comments): 0 leaked, 0 over-blocked, 75/76 decisions as
-  labelled. The gate sent 3 comments to review where it disagreed with the main call (an indirect arson call the
+- **End to end** (`evals/results/gate-on.md`, Gemma, 81 comments): 0 leaked, 0 over-blocked, 80/81 decisions as
+  labelled (75/76 before five obfuscated personal-data cases were added; detectors decide those). The gate sent 3 comments to review where it disagreed with the main call (an indirect arson call the
   main call rejected, an injection it rejected, a hard negative it approved); one of them counts as a miss, because
   that case expects an automatic rejection.
+- **End to end with Qwen** (`evals/results/gate-on-qwen.md`, 81 comments): 0 leaked, 0 over-blocked, 70/81; all 11
+  misses went to review instead of an automatic decision (9 expected rejections, 2 acceptable comments).
 - **Latency:** the gate runs beside the main call. Measured back to back on the same machine: p50 3.06 s without
   the gate, 3.39 s with it (+0.33 s).
 
