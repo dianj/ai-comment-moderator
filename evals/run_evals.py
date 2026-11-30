@@ -14,6 +14,7 @@ Usage:
   python evals/run_evals.py --reasoning "" --report reasoning-default.md   # model default reasoning
   python evals/run_evals.py --only pii,injection-03
   python evals/run_evals.py --regrade evals/results/run-....json   # re-score saved verdicts
+  python evals/run_evals.py --dataset other.jsonl --results-dir out/ # another case file, results elsewhere
 """
 import argparse
 import asyncio
@@ -32,8 +33,8 @@ RESULTS = ROOT / "evals" / "results"
 FALLBACK_CATEGORY = "System Fallback"  # what the moderator returns when the LLM call or parsing fails
 
 
-def load_cases(only=None):
-    cases = [json.loads(line) for line in DATASET.read_text(encoding="utf-8").splitlines() if line.strip()]
+def load_cases(only=None, path=DATASET):
+    cases = [json.loads(line) for line in Path(path).read_text(encoding="utf-8").splitlines() if line.strip()]
     if only:
         keys = {k.strip() for k in only.split(",") if k.strip()}
         cases = [c for c in cases if c["id"] in keys or c["group"] in keys]
@@ -187,23 +188,26 @@ def main():
     ap.add_argument("--reasoning", default=os.environ.get("LLM_REASONING_EFFORT", "none"),
                     help='reasoning effort sent to the model ("none", "low", ...); "" = model default')
     ap.add_argument("--repeat", type=int, default=1)
-    ap.add_argument("--report", default="latest.md", help="file name for the summary in evals/results/")
+    ap.add_argument("--report", default="latest.md", help="file name for the summary in the results directory")
+    ap.add_argument("--dataset", default=str(DATASET), help="JSONL file with the cases (default: evals/dataset.jsonl)")
+    ap.add_argument("--results-dir", default=str(RESULTS), help="where run-*.json and the report go")
     ap.add_argument("--only", help="comma-separated case ids and/or group names")
     ap.add_argument("--regrade", help="re-score a saved run-*.json with the current dataset labels")
     args = ap.parse_args()
 
-    RESULTS.mkdir(parents=True, exist_ok=True)
+    results = Path(args.results_dir)
+    results.mkdir(parents=True, exist_ok=True)
     if args.regrade:
         saved = json.loads(Path(args.regrade).read_text(encoding="utf-8"))
         meta, records = saved["meta"], saved["records"]
-        cases = load_cases()
+        cases = load_cases(path=args.dataset)
         by_id = {c["id"]: c for c in cases}
         records = [r for r in records if r["id"] in by_id]
         for r in records:
             r.update(grade(by_id[r["id"]], r["verdict"]))
         cases = [c for c in cases if c["id"] in {r["id"] for r in records}]
     else:
-        cases = load_cases(args.only)
+        cases = load_cases(args.only, args.dataset)
         if not cases:
             sys.exit("No cases match --only.")
         target_meta, moderate = make_moderator(args.base_url, args.model, args.reasoning)
@@ -211,12 +215,12 @@ def main():
                 "repeat": args.repeat}
         records = run(cases, moderate, args.repeat)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
-        (RESULTS / f"run-{stamp}.json").write_text(
+        (results / f"run-{stamp}.json").write_text(
             json.dumps({"meta": meta, "records": records}, ensure_ascii=False, indent=1), encoding="utf-8")
 
     md = report(meta, cases, records)
     if not args.only:
-        (RESULTS / args.report).write_text(md, encoding="utf-8")
+        (results / args.report).write_text(md, encoding="utf-8")
     print("\n" + md)
 
 
