@@ -18,7 +18,7 @@
         .form-box { background: #1e293b; padding: 20px; border-radius: 12px; border: 1px solid #334155; margin-bottom: 24px; }
         input, textarea { width: 100%; background: #0f172a; border: 1px solid #475569; color: white; padding: 12px; border-radius: 8px; margin-bottom: 12px; font-family: inherit; }
         textarea { height: 90px; resize: vertical; }
-        button.submit-btn { background: #10b981; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; }
+        button.submit-btn { background: #047857; color: white; border: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: 15px; }
         button.submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .feedback-banner { padding: 14px; border-radius: 8px; margin-top: 14px; display: none; font-size: 14px; line-height: 1.5; }
         .feedback-banner.APPROVED { background: #064e3b; border: 1px solid #10b981; color: #a7f3d0; }
@@ -28,12 +28,12 @@
         .comment-meta { display: flex; justify-content: space-between; font-size: 12px; color: #94a3b8; margin-bottom: 8px; }
         .badge { padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: bold; }
         .badge.APPROVED { background: #065f46; color: #6ee7b7; }
-        .badge.REJECTED { background: #991b1b; color: #fca5a5; }
+        .badge.REJECTED { background: #7f1d1d; color: #fecaca; }
         .badge.NEEDS_REVIEW { background: #92400e; color: #fcd34d; }
         .admin-actions { margin-top: 10px; display: flex; gap: 8px; }
         .btn-sm { padding: 5px 12px; border-radius: 6px; border: none; font-size: 12px; font-weight: bold; cursor: pointer; }
-        .btn-approve { background: #10b981; color: white; }
-        .btn-reject { background: #ef4444; color: white; }
+        .btn-approve { background: #047857; color: white; }
+        .btn-reject { background: #b91c1c; color: white; }
         .btn-delete { background: transparent; color: #fca5a5; border: 1px solid #7f1d1d; margin-left: auto; }
         .btn-delete:hover { background: #7f1d1d; color: white; }
         .lang-switch { display: flex; justify-content: flex-end; gap: 6px; margin-bottom: 12px; }
@@ -121,15 +121,15 @@
                 <div id="statusChips" class="chips"></div>
                 <div class="filter-row">
                     <input type="search" id="filterSearch" data-i18n-placeholder="searchPlaceholder" maxlength="200" oninput="onSearchInput(this.value)">
-                    <select id="filterCategory" onchange="setAdminFilter({ category: this.value })"></select>
-                    <select id="filterToxicity" onchange="setAdminFilter({ min_toxicity: this.value })">
+                    <select id="filterCategory" data-i18n-aria="filterCategoryLabel" onchange="setAdminFilter({ category: this.value })"></select>
+                    <select id="filterToxicity" data-i18n-aria="filterToxicityLabel" onchange="setAdminFilter({ min_toxicity: this.value })">
                         <option value="0" data-i18n="anyToxicity"></option>
                         <option value="30">≥ 30%</option>
                         <option value="50">≥ 50%</option>
                         <option value="70">≥ 70%</option>
                         <option value="90">≥ 90%</option>
                     </select>
-                    <select id="filterSort" onchange="setAdminFilter({ sort: this.value })">
+                    <select id="filterSort" data-i18n-aria="filterSortLabel" onchange="setAdminFilter({ sort: this.value })">
                         <option value="newest" data-i18n="sortNewest"></option>
                         <option value="oldest" data-i18n="sortOldest"></option>
                         <option value="toxic" data-i18n="sortToxic"></option>
@@ -174,6 +174,9 @@
                 filterApproved: 'Approved',
                 searchPlaceholder: 'Search author or text…',
                 allCategories: 'All categories',
+                filterCategoryLabel: 'Category',
+                filterToxicityLabel: 'Minimum toxicity',
+                filterSortLabel: 'Sort order',
                 anyToxicity: 'Any toxicity',
                 sortNewest: 'Newest first',
                 sortOldest: 'Oldest first',
@@ -241,6 +244,9 @@
                 filterApproved: 'Одобрени',
                 searchPlaceholder: 'Търсене по автор или текст…',
                 allCategories: 'Всички категории',
+                filterCategoryLabel: 'Категория',
+                filterToxicityLabel: 'Минимална токсичност',
+                filterSortLabel: 'Подреждане',
                 anyToxicity: 'Всяка токсичност',
                 sortNewest: 'Първо най-новите',
                 sortOldest: 'Първо най-старите',
@@ -297,6 +303,7 @@
             // Only our own constant strings are rendered as HTML here.
             document.querySelectorAll('[data-i18n-html]').forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
             document.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.dataset.i18nPlaceholder); });
+            document.querySelectorAll('[data-i18n-aria]').forEach(el => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
             document.querySelectorAll('.lang-btn').forEach(b => b.classList.toggle('active', b.dataset.lang === lang));
         }
 

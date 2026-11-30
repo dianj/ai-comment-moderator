@@ -1,6 +1,7 @@
 """Browser tests (Playwright): comment text is shown as text, never run as HTML/JS."""
 import httpx
 import pytest
+from axe import assert_no_axe_violations
 from conftest import ADMIN_TOKEN
 
 pytestmark = pytest.mark.e2e
@@ -179,3 +180,13 @@ def test_admin_sees_who_decided_and_the_history(page, app_url, fake_lm, admin_he
     text = history.inner_text()
     assert "Detector — decided" in text and "pii-detector" in text and "phone" in text
     assert "Moderator — changed" in text and "REJECTED → APPROVED" in text
+
+
+def test_both_tabs_have_no_axe_violations(page, app_url, fake_lm):
+    """WCAG 2.1 A/AA, incl. colour contrast of the submit and approve buttons (white on #10b981 was 2.53:1)."""
+    page.goto(app_url)
+    page.wait_for_selector("#submitBtn")
+    assert_no_axe_violations(page)
+    _login(page, app_url)
+    page.wait_for_selector("#auditLogList .btn-approve")
+    assert_no_axe_violations(page)
