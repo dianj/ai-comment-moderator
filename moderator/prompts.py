@@ -4,6 +4,8 @@ PROMPT_VERSION is stored with every AI decision, so the audit log shows which pr
 """
 import re
 
+from .detectors import normalise
+
 PROMPT_VERSION = "2026-11-23.3"
 
 DECISIONS = ("APPROVED", "REJECTED", "NEEDS_REVIEW")
@@ -50,12 +52,20 @@ VERDICT_SCHEMA = {
     },
 }
 
-_DELIMITER_TAG = re.compile(r"<(/?)\s*user_comment\s*>", re.IGNORECASE)
+# After NFKC ("＜" -> "<"), also the angle-bracket look-alikes NFKC leaves alone; spaces anywhere inside the tag.
+_DELIMITER_TAG = re.compile(r"[<‹〈⟨˂]\s*(/?)\s*user_comment\s*[>›〉⟩˃]", re.IGNORECASE)
 
 
 def neutralize_delimiters(text: str) -> str:
-    """Stop untrusted text from closing (or reopening) the <user_comment> block it is placed in."""
-    return _DELIMITER_TAG.sub(lambda m: f"&lt;{m.group(1)}user_comment&gt;", text)
+    """Stop untrusted text from closing (or reopening) the <user_comment> block it is placed in, in any spelling a
+    model might read as the tag. Everything else in the text is passed on unchanged."""
+    norm, origin = normalise(text)
+    parts, last = [], 0
+    for m in _DELIMITER_TAG.finditer(norm):
+        start, end = origin[m.start()], origin[m.end() - 1] + 1
+        parts += [text[last:start], f"&lt;{m.group(1)}user_comment&gt;"]
+        last = end
+    return "".join(parts) + text[last:]
 
 
 def build_user_message(author: str, content: str) -> str:
