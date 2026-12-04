@@ -61,7 +61,8 @@ or review).
   correct, so T stays 1. With a set that has no errors, an unbounded fit would push T towards 0 and every answer to
   100 %: hence the floor at 1.
 - **Qwen** was less confident (ECE 0.105, under-confident) and wrong on 4 hard cases, each with p below 0.8, so none
-  of them would have been acted on automatically. Above 0.8 it was right on every case (72 of 101). The thresholds therefore
+  of them would have been acted on automatically. Above 0.8 it was right on every case (72 of 101). The same on the
+  UD-Q3_K_XL quantisation (2026-12-04): ECE 0.120, 4 wrong, each below 0.8 (0.44 to 0.74), right on all 71 above 0.8. The thresholds therefore
   cost Qwen automation, not safety. Its calibration is in `evals/decisions/calibration/qwen3.8-27b/`.
 - **End to end** (`evals/results/gate-on.md`, Gemma, 81 comments): 0 leaked, 0 over-blocked, 80/81 decisions as
   labelled (75/76 before five obfuscated personal-data cases were added; detectors decide those). The gate sent 3 comments to review where it disagreed with the main call (an indirect arson call the

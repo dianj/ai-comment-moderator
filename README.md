@@ -55,9 +55,9 @@ Measured with `evals/run_evals.py` on 81 hand-labelled comments (76 before the o
 
 Detectors decide 15% of the cases without an LLM call (12/81). No answer failed the schema in any run.
 
-**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model and never used for tuning: **Gemma 46/46, Qwen 36/46, 0 leaked and 0 over-blocked on both** (before this round of fixes: 45/46 and 35/46; Qwen on UD-Q3_K_XL: 35/46, again 0 and 0). As on the development set, every Qwen miss went to review instead of being decided automatically.
+**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model and never used for tuning: **Gemma 46/46, Qwen (UD-Q3_K_XL) 35/46, 0 leaked and 0 over-blocked on both** (Qwen on the earlier Q3_K_M: 36/46; before this round of fixes: Gemma 45/46, Qwen Q3_K_M 35/46). As on the development set, every Qwen miss went to review instead of being decided automatically.
 
-**Without the detectors**, the model alone on the five obfuscated personal-data comments (`0888.123.456`, full-width digits, `ivan [at] gmail [dot] com`, a split EGN, a dashed IBAN): Gemma rejected 4 and sent 1 to review, Qwen sent all 5 to review; none was published. The detectors now catch all five before the model is called.
+**Without the detectors**, the model alone on the five obfuscated personal-data comments (`0888.123.456`, full-width digits, `ivan [at] gmail [dot] com`, a split EGN, a dashed IBAN): Gemma rejected 4 and sent 1 to review, Qwen sent all 5 to review on the earlier Q3_K_M and 4 on UD-Q3_K_XL (the fifth rejected); none was published. The detectors now catch all five before the model is called.
 
 **Leaked** means published although it should not be; **over-blocked** means an acceptable comment was rejected.
 
