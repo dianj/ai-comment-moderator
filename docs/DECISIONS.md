@@ -54,6 +54,7 @@ or review).
 |---|---|---|---|---|---|---|
 | Gemma 4 26B | 101/101 | 0.006 | 0.0004 | 1.0 | 97 % (100 %) | 0.77 s |
 | Qwen 3.8 27B | 97/101 | 0.105 | 0.070 | 1.0 | 43 % (100 %) | 1.13 s |
+| Qwen 3.8 27B, UD-Q3_K_XL (2026-12-04) | 97/101 | 0.120 | 0.071 | 1.0 | 41 % (100 %) | 0.74 s |
 
 - **Gemma** answered the outcome question correctly on every case, with high confidence where it was right and lower
   where a person should look (an arson call at 0.85, a borderline comment at 0.67). There was no over-confidence to
@@ -67,7 +68,9 @@ or review).
   main call rejected, an injection it rejected, a hard negative it approved); one of them counts as a miss, because
   that case expects an automatic rejection.
 - **End to end with Qwen** (`evals/results/gate-on-qwen.md`, 81 comments): 0 leaked, 0 over-blocked, 70/81; all 11
-  misses went to review instead of an automatic decision (9 expected rejections, 2 acceptable comments).
+  misses went to review instead of an automatic decision (9 expected rejections, 2 acceptable comments). On the
+  UD-Q3_K_XL quantisation (`evals/results/gate-on-qwen-q3kxl.md`, gate re-collected and re-calibrated): 0 leaked,
+  0 over-blocked, 69/81, all 12 misses sent to review (8 expected rejections, 4 acceptable comments).
 - **Latency:** the gate runs beside the main call. Measured back to back on the same machine: p50 3.06 s without
   the gate, 3.39 s with it (+0.33 s).
 

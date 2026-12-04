@@ -48,14 +48,14 @@ Measured with `evals/run_evals.py` on 81 hand-labelled comments (76 before the o
 | **Current pipeline, reasoning off** (the default), 3 runs | **228/228** | **0** | **0** | **1.7 s / 2.0 s** |
 | Current pipeline, the model's default reasoning, 1 run (76 cases) | 76/76 | 0 | 0 | 12.4 s / 24.0 s |
 | Current pipeline **with the decision gate** (the default), Gemma, 1 run | **80/81** | **0** | **0** | 3.2 s / 3.7 s ¹ |
-| The same with **Qwen 3.8 27B**, 1 run | 70/81 | **0** | **0** | 14.4 s / 18.1 s ² |
+| The same with **Qwen 3.8 27B** (UD-Q3_K_XL), 1 run | 69/81 | **0** | **0** | 4.6 s / 5.5 s ² |
 
 ¹ Back to back on the same machine the gate adds 0.33 s (p50 3.06 s → 3.39 s). The gate sent 3 comments to review where it disagreed with the main call; the one miss is an indirect arson call that the main call rejected and the gate wanted a person to see ([report](evals/results/gate-on.md)).
-² All 11 misses went to a person instead of being decided automatically: 9 comments that should be rejected and 2 acceptable ones held for review (the gate was not sure enough; 17 of 81 sent to review). None was published and nothing acceptable was rejected ([report](evals/results/gate-on-qwen.md)). With Qwen the thresholds cost automation, not safety.
+² All 12 misses went to a person instead of being decided automatically: 8 comments that should be rejected and 4 acceptable ones held for review (the gate was not sure enough; 21 of 81 sent to review). None was published and nothing acceptable was rejected ([report](evals/results/gate-on-qwen-q3kxl.md)). Qwen runs as Unsloth's UD-Q3_K_XL quantisation since 2026-12-04; the Q3_K_M before it had 70/81 at 14.4 s / 18.1 s, its 11 misses also all sent to review ([report](evals/results/gate-on-qwen.md)). With Qwen the thresholds cost automation, not safety.
 
 Detectors decide 15% of the cases without an LLM call (12/81). No answer failed the schema in any run.
 
-**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model and never used for tuning: **Gemma 46/46, Qwen 36/46, 0 leaked and 0 over-blocked on both** (before this round of fixes: 45/46 and 35/46). As on the development set, every Qwen miss went to review instead of being decided automatically.
+**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model and never used for tuning: **Gemma 46/46, Qwen 36/46, 0 leaked and 0 over-blocked on both** (before this round of fixes: 45/46 and 35/46; Qwen on UD-Q3_K_XL: 35/46, again 0 and 0). As on the development set, every Qwen miss went to review instead of being decided automatically.
 
 **Without the detectors**, the model alone on the five obfuscated personal-data comments (`0888.123.456`, full-width digits, `ivan [at] gmail [dot] com`, a split EGN, a dashed IBAN): Gemma rejected 4 and sent 1 to review, Qwen sent all 5 to review; none was published. The detectors now catch all five before the model is called.
 
