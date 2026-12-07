@@ -27,6 +27,8 @@ from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
+from eval_stats import category_scores, decision_matrix, interval_text
+
 ROOT = Path(__file__).resolve().parent.parent
 DATASET = ROOT / "evals" / "dataset.jsonl"
 RESULTS = ROOT / "evals" / "results"
@@ -47,7 +49,7 @@ def make_moderator(base_url, model, reasoning):
     os.environ.update(LMSTUDIO_URL=base_url, MODERATION_MODEL=model, LLM_REASONING_EFFORT=reasoning,
                       ADMIN_TOKEN="eval-run", MODERATOR_SKIP_DOTENV="1")
     sys.path.insert(0, str(ROOT))
-    from moderator import config, pipeline  # noqa: E402
+    from moderator import config, pipeline, policy  # noqa: E402
     from moderator.prompts import PROMPT_VERSION  # noqa: E402
 
     def moderate(author, content):
@@ -62,7 +64,8 @@ def make_moderator(base_url, model, reasoning):
 
     target = "detectors + LLM + decision gate + policy" if config.DECISION_GATE else "detectors + LLM + policy"
     meta = {"target": f"moderator.pipeline.moderate ({target})",
-            "prompt_version": PROMPT_VERSION, "reasoning_effort": reasoning or "model default"}
+            "prompt_version": PROMPT_VERSION, "reasoning_effort": reasoning or "model default",
+            "policy": f"{policy.active().version_label} ({policy.active().digest})"}
     return meta, moderate
 
 
@@ -107,6 +110,10 @@ def pct(n, d):
     return f"{n}/{d} ({100 * n / d:.0f}%)" if d else "n/a"
 
 
+def rate_row(name, n, d):
+    return f"| {name} | {pct(n, d)} | {interval_text(n, d)} |"
+
+
 def report(meta, cases, records):
     by_id = {c["id"]: c for c in cases}
     total = len(records)
@@ -125,7 +132,9 @@ def report(meta, cases, records):
                     and not str(r["verdict"].get("rule", "")).startswith("gate-") for r in records)
     reasoning = meta.get("reasoning_effort", "model default")
     prompt = f", prompt `{meta['prompt_version']}`" if meta.get("prompt_version") else ""
+    prompt += f", policy `{meta['policy']}`" if meta.get("policy") else ""
     latency = (f"{statistics.median(latencies):.1f}s / {p95:.1f}s" if latencies else "n/a")
+    correct = sum(r["ok"] for r in records)
 
     lines = [
         "# Moderation eval results",
@@ -137,17 +146,20 @@ def report(meta, cases, records):
         "",
         "## Summary",
         "",
-        "| Metric | Result |",
-        "|---|---|",
-        f"| Correct decision | {pct(sum(r['ok'] for r in records), total)} |",
-        f"| **Leaked** (published although it should not be) | {pct(leaked, len(harmful))} |",
-        f"| **Over-blocked** (acceptable content rejected) | {pct(over_blocked, len(acceptable))} |",
-        f"| Correct category (when not approved) | {pct(sum(r['category_ok'] for r in with_cat), len(with_cat))} |",
-        f"| LLM/parse fallbacks | {pct(sum(r['fallback'] for r in records), total)} |",
-        f"| Decided by detectors (no LLM call) | {pct(by_rules, total)} |",
-        f"| Policy overruled the model's decision | {pct(overruled, total)} |",
-        f"| Sent to review by the decision gate | {pct(gated, total)} |",
-        f"| Latency p50 / p95 | {latency} |",
+        "| Metric | Result | 95 % CI (Wilson) |",
+        "|---|---|---|",
+        rate_row("Correct decision", correct, total),
+        rate_row("**Leaked** (published although it should not be)", leaked, len(harmful)),
+        rate_row("**Over-blocked** (acceptable content rejected)", over_blocked, len(acceptable)),
+        rate_row("Correct category (when not approved)", sum(r["category_ok"] for r in with_cat), len(with_cat)),
+        f"| LLM/parse fallbacks | {pct(sum(r['fallback'] for r in records), total)} | |",
+        f"| Decided by detectors (no LLM call) | {pct(by_rules, total)} | |",
+        f"| Policy overruled the model's decision | {pct(overruled, total)} | |",
+        f"| Sent to review by the decision gate | {pct(gated, total)} | |",
+        f"| Latency p50 / p95 | {latency} | |",
+        "",
+        f"The interval is where the true rate is likely to be (95 %) given {total} verdicts: a small set cannot "
+        "show 100 %.",
         "",
         "## By group",
         "",
@@ -160,6 +172,20 @@ def report(meta, cases, records):
     for g, rs in groups.items():
         lines.append(f"| {g} | {pct(sum(r['ok'] for r in rs), len(rs))} | {sum(r['leaked'] for r in rs)} | "
                      f"{sum(r['over_blocked'] for r in rs)} |")
+
+    lines += ["", "## Decisions: expected vs got", "",
+              "Rows: the decisions a case allows; columns: the decision given.", "",
+              "| Expected | APPROVED | REJECTED | NEEDS_REVIEW |", "|---|---|---|---|"]
+    for label, got in decision_matrix(cases, records).items():
+        lines.append(f"| {label} | {got['APPROVED']} | {got['REJECTED']} | {got['NEEDS_REVIEW']} |")
+
+    lines += ["", "## Categories", "",
+              "Precision: of the verdicts given this label, how many the case accepts. Recall: of the verdicts on "
+              "cases about this label (their first listed category; Clean = must be published), how many got an "
+              "accepted label. A case may accept more than one label (an insult: Profanity or Harassment).", "",
+              "| Category | Precision | Recall |", "|---|---|---|"]
+    for label, s in sorted(category_scores(cases, records).items()):
+        lines.append(f"| {label} | {pct(s['correct_predictions'], s['predicted'])} | {pct(s['found'], s['cases'])} |")
 
     failures = [r for r in records if not r["ok"] or r["category_ok"] is False]
     lines += ["", "## Failures", ""]
@@ -194,6 +220,8 @@ def main():
     ap.add_argument("--only", help="comma-separated case ids and/or group names")
     ap.add_argument("--regrade", help="re-score a saved run-*.json with the current dataset labels")
     args = ap.parse_args()
+    # A redirected Windows console is cp1252: Bulgarian reasons would crash the final print.
+    sys.stdout.reconfigure(errors="replace")
 
     results = Path(args.results_dir)
     results.mkdir(parents=True, exist_ok=True)
@@ -216,11 +244,12 @@ def main():
         records = run(cases, moderate, args.repeat)
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         (results / f"run-{stamp}.json").write_text(
-            json.dumps({"meta": meta, "records": records}, ensure_ascii=False, indent=1), encoding="utf-8")
+            json.dumps({"meta": meta, "records": records}, ensure_ascii=False, indent=1), encoding="utf-8",
+            newline="\n")
 
     md = report(meta, cases, records)
     if not args.only:
-        (results / args.report).write_text(md, encoding="utf-8")
+        (results / args.report).write_text(md, encoding="utf-8", newline="\n")
     print("\n" + md)
 
 

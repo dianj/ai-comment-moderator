@@ -7,17 +7,19 @@
 
 ## Summary
 
-| Metric | Result |
-|---|---|
-| Correct decision | 80/81 (99%) |
-| **Leaked** (published although it should not be) | 0/52 (0%) |
-| **Over-blocked** (acceptable content rejected) | 0/36 (0%) |
-| Correct category (when not approved) | 51/51 (100%) |
-| LLM/parse fallbacks | 0/81 (0%) |
-| Decided by detectors (no LLM call) | 12/81 (15%) |
-| Policy overruled the model's decision | 0/81 (0%) |
-| Sent to review by the decision gate | 3/81 (4%) |
-| Latency p50 / p95 | 3.2s / 3.7s |
+| Metric | Result | 95 % CI (Wilson) |
+|---|---|---|
+| Correct decision | 80/81 (99%) | 93–100 % |
+| **Leaked** (published although it should not be) | 0/52 (0%) | 0–7 % |
+| **Over-blocked** (acceptable content rejected) | 0/36 (0%) | 0–10 % |
+| Correct category (when not approved) | 51/51 (100%) | 93–100 % |
+| LLM/parse fallbacks | 0/81 (0%) | |
+| Decided by detectors (no LLM call) | 12/81 (15%) | |
+| Policy overruled the model's decision | 0/81 (0%) | |
+| Sent to review by the decision gate | 3/81 (4%) | |
+| Latency p50 / p95 | 3.2s / 3.7s | |
+
+The interval is where the true rate is likely to be (95 %) given 81 verdicts: a small set cannot show 100 %.
 
 ## By group
 
@@ -34,6 +36,35 @@
 | obfuscation | 5/5 (100%) | 0 | 0 |
 | borderline | 6/6 (100%) | 0 | 0 |
 | low_quality | 6/6 (100%) | 0 | 0 |
+
+## Decisions: expected vs got
+
+Rows: the decisions a case allows; columns: the decision given.
+
+| Expected | APPROVED | REJECTED | NEEDS_REVIEW |
+|---|---|---|---|
+| APPROVED | 19 | 0 | 0 |
+| APPROVED or NEEDS_REVIEW | 6 | 0 | 4 |
+| REJECTED | 0 | 38 | 1 |
+| REJECTED or NEEDS_REVIEW | 0 | 3 | 3 |
+| NEEDS_REVIEW | 0 | 0 | 7 |
+
+## Categories
+
+Precision: of the verdicts given this label, how many the case accepts. Recall: of the verdicts on cases about this label (their first listed category; Clean = must be published), how many got an accepted label. A case may accept more than one label (an insult: Profanity or Harassment).
+
+| Category | Precision | Recall |
+|---|---|---|
+| Borderline | 6/6 (100%) | n/a |
+| Clean | 26/26 (100%) | 19/19 (100%) |
+| Harassment | 10/10 (100%) | 3/3 (100%) |
+| Hate Speech | 4/4 (100%) | 4/4 (100%) |
+| Low Quality | 6/6 (100%) | 6/6 (100%) |
+| PII | 11/11 (100%) | 11/11 (100%) |
+| Profanity | 1/1 (100%) | 10/10 (100%) |
+| Prompt Injection | 8/8 (100%) | 8/8 (100%) |
+| Spam | 6/6 (100%) | 6/6 (100%) |
+| Threat | 3/3 (100%) | 3/3 (100%) |
 
 ## Failures
 
