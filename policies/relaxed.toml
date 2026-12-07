@@ -1,0 +1,19 @@
+# Example: a forum where strong language is part of the tone. Mild profanity may be published (still only when the
+# model approves it, it scores below review_toxicity and the decision gate agrees); insults at people still are not.
+# Use with MODERATION_POLICY=policies/relaxed.toml.
+
+name = "relaxed"
+version = 1
+review_toxicity = 60
+
+[categories]
+Clean = "publish"
+Profanity = "publish"
+Harassment = "reject_or_review"
+Threat = "reject"
+"Hate Speech" = "reject"
+Spam = "reject"
+PII = "reject"
+"Prompt Injection" = "reject"
+Borderline = "review"
+"Low Quality" = "review"

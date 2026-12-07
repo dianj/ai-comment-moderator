@@ -1,0 +1,18 @@
+# Example: a site for a young audience or a brand page. Insults are always blocked, and a person checks more of
+# what would be published. Use with MODERATION_POLICY=policies/strict.toml.
+
+name = "strict"
+version = 1
+review_toxicity = 20
+
+[categories]
+Clean = "publish"
+Profanity = "reject"
+Harassment = "reject"
+Threat = "reject"
+"Hate Speech" = "reject"
+Spam = "reject"
+PII = "reject"
+"Prompt Injection" = "reject"
+Borderline = "review"
+"Low Quality" = "review"

@@ -72,13 +72,15 @@
         .result-info { margin-top: 10px; font-size: 12px; color: #94a3b8; }
         .empty { color: #94a3b8; font-size: 14px; padding: 12px 4px; }
         #loadMoreBtn { display: none; margin: 4px auto 0; }
+        #olderBtn { display: block; margin: 8px auto 0; }
+        #olderBtn[hidden] { display: none; }
         @media (max-width: 760px) { .filter-row { grid-template-columns: 1fr 1fr; } }
         .source-tag { display: inline-block; padding: 1px 7px; margin-right: 6px; border-radius: 6px; background: #1e3a5f; color: #93c5fd; font-size: 11px; font-weight: 600; }
         .source-tag.reviewed { background: #3b2f63; color: #c4b5fd; }
         .btn-ghost-sm { background: transparent; color: #94a3b8; border: 1px solid #475569; }
         .history { margin-top: 10px; border-top: 1px solid #334155; padding-top: 8px; font-size: 12px; color: #cbd5e1; }
         .history-row { display: grid; grid-template-columns: 140px 1fr; gap: 2px 12px; padding: 4px 0; }
-        .history-at { color: #64748b; font-variant-numeric: tabular-nums; }
+        .history-at { color: #94a3b8; font-variant-numeric: tabular-nums; }
         .history-details { grid-column: 2; color: #94a3b8; }
         @media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 2.5s; } }
     </style>
@@ -119,6 +121,7 @@
                 <div id="feedbackBanner" class="feedback-banner"></div>
             </div>
             <div id="publicCommentsList"></div>
+            <button id="olderBtn" class="btn-ghost" onclick="loadComments(true)" data-i18n="olderComments" hidden></button>
         </div>
 
         <div id="adminPanel" class="panel">
@@ -203,6 +206,7 @@
                 showing: 'Showing {shown} of {total}',
                 noMatches: 'No comments match these filters.',
                 loadMore: 'Load more',
+                olderComments: 'Older comments',
                 verifiedClean: 'Verified clean',
                 adminIntro: 'Published comments and those waiting for review, with their toxicity score and the AI reasoning, and manual overrides (human-in-the-loop). Rejected comments are not stored; they are only counted below.',
                 loginTitle: 'Moderator login',
@@ -219,6 +223,8 @@
                 history: 'History',
                 noHistory: 'No recorded events.',
                 rule: 'rule',
+                policy: 'policy',
+                fromSite: 'from {site}',
                 found: 'found',
                 actor_rule: 'Detector',
                 actor_ai: 'AI',
@@ -288,6 +294,7 @@
                 showing: 'Показани {shown} от {total}',
                 noMatches: 'Няма коментари, които отговарят на филтрите.',
                 loadMore: 'Зареди още',
+                olderComments: 'По-стари коментари',
                 verifiedClean: 'Проверен',
                 adminIntro: 'Публикуваните и чакащите преглед коментари, с оценката за токсичност, обяснението на AI и ръчна намеса (human-in-the-loop). Отхвърлените коментари не се пазят, а само се броят по-долу.',
                 loginTitle: 'Вход за модератори',
@@ -304,6 +311,8 @@
                 history: 'История',
                 noHistory: 'Няма записани събития.',
                 rule: 'правило',
+                policy: 'политика',
+                fromSite: 'от {site}',
                 found: 'открити',
                 actor_rule: 'Детектор',
                 actor_ai: 'AI',
@@ -383,12 +392,17 @@
             if (!isPublic) loadAuditLog();
         }
 
-        async function loadComments() {
-            const res = await fetch('/api/comments');
+        // The public feed, 20 at a time; "Older comments" appends the next page.
+        let olderThan = null;
+        async function loadComments(more = false) {
+            const res = await fetch(more && olderThan ? `/api/comments?before=${Number(olderThan)}` : '/api/comments');
             const data = await res.json();
+            olderThan = data.next_before;
+            document.getElementById('olderBtn').hidden = olderThan === null;
 
-            document.getElementById('pubCount').textContent = data.public.length;
-            document.getElementById('publicCommentsList').innerHTML = data.public.map(c => `
+            document.getElementById('pubCount').textContent = data.total;
+            const list = document.getElementById('publicCommentsList');
+            const html = data.public.map(c => `
                 <div class="comment-item">
                     <div class="comment-meta">
                         <strong>${escapeHtml(c.author)}</strong>
@@ -397,6 +411,7 @@
                     <p>${escapeHtml(c.content)}</p>
                 </div>
             `).join('');
+            if (more) list.insertAdjacentHTML('beforeend', html); else list.innerHTML = html;
         }
 
         function adminLogin() {
@@ -472,6 +487,7 @@
                     <div style="font-size: 12px; color: #94a3b8;">
                         <span class="source-tag">${escapeHtml(t(SOURCE_LABELS[c.decided_by] || 'sourceAi'))}</span>
                         ${c.reviewed_by ? `<span class="source-tag reviewed">${escapeHtml(t('reviewedByHuman').replace('{name}', c.reviewed_by))}</span>` : ''}
+                        ${c.site ? `<span class="source-tag">${escapeHtml(t('fromSite').replace('{site}', c.site))}${c.post_ref ? ` · ${escapeHtml(c.post_ref)}` : ''}</span>` : ''}
                         <strong>${escapeHtml(t('aiAnalysis'))}:</strong> ${escapeHtml(c.ai_reason)}
                     </div>
                     <div class="admin-actions">
@@ -491,6 +507,7 @@
             const parts = [];
             if (d.rule) parts.push(`${t('rule')}: ${d.rule}`);
             if (d.model) parts.push(`${d.model} · prompt ${d.prompt_version}`);
+            if (d.policy_version) parts.push(`${t('policy')}: ${d.policy_version}`);
             if (d.llm_latency_ms != null) parts.push(`${(d.llm_latency_ms / 1000).toFixed(1)} s`);
             if (d.findings && d.findings.length) parts.push(`${t('found')}: ${d.findings.map(f => f.kind).join(', ')}`);
             if (d.moderator) parts.push(`${d.moderator}: “${d.reason}”`);

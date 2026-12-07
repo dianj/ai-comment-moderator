@@ -1,0 +1,6 @@
+{
+  "key": "test-site-key-123456",
+  "timestamp": "1765130000",
+  "body": "{\"event\": \"decision\", \"id\": 7, \"status\": \"APPROVED\", \"site\": \"blog\", \"at\": \"2026-12-07T19:00:00+00:00\"}",
+  "signature": "sha256=a6fb9e82d8acce8e8e960f4e920b4c0fc297aeab2af4d75eb77d62dc9b572a2b"
+}

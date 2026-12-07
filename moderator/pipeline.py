@@ -26,8 +26,10 @@ def gate_text(author: str, content: str) -> str:
 async def moderate(author: str, content: str) -> ModerationResult:
     start = time.perf_counter()
     findings = detectors.scan(f"{author}\n{content}")
+    rules = policy.active()
     details = {"findings": [{"kind": f.kind, "value": f.value, "start": f.start, "end": f.end}
-                            for f in findings]}
+                            for f in findings],
+               "policy_version": rules.version_label, "policy_digest": rules.digest}
 
     decision = policy.decide_without_llm(content, detectors.personal_data(findings),
                                          detectors.is_trivially_empty(content))
@@ -42,10 +44,10 @@ async def moderate(author: str, content: str) -> ModerationResult:
         except llm.LLMError as e:
             log.exception("Moderation call failed; queueing the comment for human review")
             details["error"] = detectors.mask(str(e))
-            decision = policy.fallback()
+            decision = policy.fallback("bg" if detectors.looks_bulgarian(content) else "en")
         else:
             v = result.verdict
-            decision = policy.decide_from_verdict(v.decision, v.category, v.toxicity_score, v.reason)
+            decision = policy.decide_from_verdict(v.decision, v.category, v.toxicity_score, v.reason, rules)
             # The parsed verdict, not the raw answer: the reason may quote the comment, so it is masked.
             details.update(model_decision=v.decision, llm_latency_ms=result.latency_ms,
                            reasoning_tokens=result.reasoning_tokens,

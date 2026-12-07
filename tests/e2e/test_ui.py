@@ -2,7 +2,7 @@
 import httpx
 import pytest
 from axe import assert_no_axe_violations
-from conftest import ADMIN_TOKEN
+from conftest import ADMIN_TOKEN, CLIENT_KEY
 
 pytestmark = pytest.mark.e2e
 
@@ -214,6 +214,39 @@ def test_admin_sees_who_decided_and_the_history(page, app_url, fake_lm, admin_he
     text = history.inner_text()
     assert "AI — decided" in text and "rule: clean" in text and "found: url" in text
     assert "Moderator — changed" in text and "APPROVED → REJECTED" in text and "admin: “Checked.”" in text
+
+
+def test_admin_sees_the_client_site_and_the_policy(page, app_url, fake_lm):
+    """T19.C1-C2: a comment from a client site shows the site and post; its history names the policy."""
+    fake_lm.verdict("NEEDS_REVIEW", "Borderline", 40, "Sarcasm.")
+    r = httpx.post(f"{app_url}/api/v1/moderate", json={"author": "Reader", "content": "Sure, genius",
+                                                        "post_ref": "post-42"}, headers={"X-API-Key": CLIENT_KEY})
+    cid = r.json()["id"]
+    _login(page, app_url)
+    item = page.locator("#auditLogList .comment-item").first
+    assert "from blog · post-42" in item.inner_text()
+    item.get_by_role("button", name="History").click()
+    history = page.locator(f"#history-{cid}")
+    history.wait_for(state="visible")
+    assert "policy: default v1" in history.inner_text()
+    assert_no_axe_violations(page)
+
+
+def test_public_feed_shows_older_comments_on_request(page, app_url):
+    """T19.A7: 20 comments at a time; the count shows all of them."""
+    from moderator import db, policy
+    d = policy.Decision("APPROVED", "Clean", 0, "ok", "clean", "ai")
+    for i in range(25):
+        db.add_comment("Reader", f"Comment {i}", d, {})
+    page.goto(app_url)
+    items = page.locator("#publicCommentsList .comment-item")
+    page.wait_for_function("document.querySelectorAll('#publicCommentsList .comment-item').length === 20")
+    assert page.inner_text("#pubCount") == "27"
+    page.click("#olderBtn")
+    page.wait_for_function("document.querySelectorAll('#publicCommentsList .comment-item').length === 27")
+    assert items.last.inner_text().count("Great breakdown") + items.last.inner_text().count("Страхотна") == 1
+    assert not page.is_visible("#olderBtn")
+    assert_no_axe_violations(page)
 
 
 def test_both_tabs_have_no_axe_violations(page, app_url, fake_lm):

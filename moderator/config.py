@@ -43,8 +43,9 @@ STRIKE_WINDOW_H = int(os.environ.get("STRIKE_WINDOW_H", "24"))
 BLOCK_AFTER_REJECTIONS = max(2, int(os.environ.get("BLOCK_AFTER_REJECTIONS", "4")))
 BLOCK_HOURS = int(os.environ.get("BLOCK_HOURS", "24"))
 
-# Policy: a comment the model calls Clean but scores at least this toxic goes to a human.
-REVIEW_TOXICITY_THRESHOLD = int(os.environ.get("REVIEW_TOXICITY_THRESHOLD", "40"))
+# Policy: what each category means for the comment, and the toxicity from which a person checks what would be
+# published. A versioned file (policies/*.toml); the default is policies/default.toml. Relative to the repo.
+POLICY_FILE = ROOT / os.environ.get("MODERATION_POLICY", "policies/default.toml")
 
 # Admin endpoints need a token in the X-Admin-Token header. ADMIN_TOKENS="maria:<token>,ivan:<token>" gives each
 # moderator a token, and the name goes into the audit log with every override or deletion. Without it, ADMIN_TOKEN is
@@ -52,17 +53,34 @@ REVIEW_TOXICITY_THRESHOLD = int(os.environ.get("REVIEW_TOXICITY_THRESHOLD", "40"
 # so the admin panel is never left open.
 
 
-def parse_admin_tokens(value: str) -> dict[str, str]:
+def parse_name_tokens(value: str, variable: str) -> dict[str, str]:
     """"name:token,name:token" -> {name: token}. Names and tokens must be unique; tokens at least 8 characters."""
     tokens: dict[str, str] = {}
     for item in value.split(","):
         name, sep, token = (part.strip() for part in item.partition(":"))
         if not sep or not name or len(token) < 8:
-            raise ValueError(f"ADMIN_TOKENS: expected name:token (token of 8+ characters), got {item.strip()!r}")
+            raise ValueError(f"{variable}: expected name:token (token of 8+ characters), got {item.strip()!r}")
         if name in tokens or token in tokens.values():
-            raise ValueError(f"ADMIN_TOKENS: duplicate name or token for {name!r}")
+            raise ValueError(f"{variable}: duplicate name or token for {name!r}")
         tokens[name] = token
     return tokens
+
+
+def parse_admin_tokens(value: str) -> dict[str, str]:
+    return parse_name_tokens(value, "ADMIN_TOKENS")
+
+
+def parse_webhooks(value: str, sites: dict[str, str]) -> dict[str, str]:
+    """"site:https://...,site:https://..." -> {site: url}, for sites listed in CLIENT_SITES only."""
+    urls: dict[str, str] = {}
+    for item in value.split(","):
+        site, _, url = (part.strip() for part in item.partition(":"))
+        if site not in sites:
+            raise ValueError(f"CLIENT_WEBHOOKS: unknown site {site!r} (add it to CLIENT_SITES first)")
+        if not url.startswith(("http://", "https://")):
+            raise ValueError(f"CLIENT_WEBHOOKS: {site}: the URL must start with http:// or https://")
+        urls[site] = url
+    return urls
 
 
 ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN") or secrets.token_urlsafe(16)
@@ -77,3 +95,11 @@ else:
 
 # Key for the hashes of personal data in the audit log. Empty = a random key kept in the database (audit_meta).
 AUDIT_HASH_KEY = os.environ.get("AUDIT_HASH_KEY", "")
+
+# Client sites (a blog's WordPress, through integrations/wordpress) call POST /api/v1/moderate with their key in the
+# X-API-Key header: CLIENT_SITES="myblog:<key>". Unset = the endpoint refuses every call. CLIENT_WEBHOOKS
+# ="myblog:https://..." is where a moderator's later decision on that site's comment is sent, signed with the key.
+CLIENT_SITES = parse_name_tokens(os.environ["CLIENT_SITES"], "CLIENT_SITES") if os.environ.get("CLIENT_SITES") else {}
+CLIENT_WEBHOOKS = (parse_webhooks(os.environ["CLIENT_WEBHOOKS"], CLIENT_SITES)
+                   if os.environ.get("CLIENT_WEBHOOKS") else {})
+CLIENT_RATE_LIMIT_PER_MINUTE = int(os.environ.get("CLIENT_RATE_LIMIT_PER_MINUTE", "120"))

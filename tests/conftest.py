@@ -19,6 +19,7 @@ from fake_lmstudio import FakeLMStudio  # noqa: E402
 
 ADMIN_TOKEN = "test-admin-token"
 RATE_LIMIT = 5
+CLIENT_SITE, CLIENT_KEY = "blog", "test-site-key-123456"
 
 _TMP_DIR = tempfile.mkdtemp(prefix="moderator-tests-")
 _FAKE = FakeLMStudio().start()
@@ -27,6 +28,7 @@ os.environ["MODERATION_DB"] = os.path.join(_TMP_DIR, "test_moderation.db")
 os.environ["LMSTUDIO_URL"] = _FAKE.base_url
 os.environ["ADMIN_TOKEN"] = ADMIN_TOKEN
 os.environ["RATE_LIMIT_PER_MINUTE"] = str(RATE_LIMIT)
+os.environ["CLIENT_SITES"] = f"{CLIENT_SITE}:{CLIENT_KEY}"
 os.environ["DECISION_GATE"] = "0"      # the gate's own tests switch it on (tests/test_gate.py)
 
 from moderator import api, db  # noqa: E402  (must come after the environment is prepared)
@@ -46,6 +48,7 @@ def clean_state(fake_lm):
         os.remove(os.environ["MODERATION_DB"])
     db.init_db()
     api.rate_limiter.reset()
+    api.site_limiter.reset()
     yield
 
 

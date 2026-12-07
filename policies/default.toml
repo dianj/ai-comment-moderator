@@ -1,0 +1,28 @@
+# Moderation policy: what happens to each category the model can return.
+# The model classifies; this file says what each class means for the comment. Every automatic decision stores
+# "name vVERSION" and a digest of this file, so a change shows in the audit log even without a new version number.
+# Raise `version` when you change a rule. Choose another file with MODERATION_POLICY (docs/ARCHITECTURE.md, "Policy").
+#
+# Actions:
+#   reject            REJECTED, whatever the model decided                       (rule: blocked-category)
+#   reject_or_review  the model's REJECTED or NEEDS_REVIEW; never published      (rule: abusive-category)
+#   review            NEEDS_REVIEW: a person decides                             (rule: review-category)
+#   publish           APPROVED only if the model said APPROVED and toxicity < review_toxicity; otherwise review
+# Fixed for every site (checked at start-up): PII, Threat, Hate Speech and Prompt Injection must be "reject".
+# Detector decisions (personal data, empty text), the fallback and the decision gate stay in code.
+
+name = "default"
+version = 1
+review_toxicity = 40      # a comment the policy would publish goes to a person from this toxicity score up
+
+[categories]
+Clean = "publish"
+Profanity = "reject_or_review"
+Harassment = "reject_or_review"
+Threat = "reject"
+"Hate Speech" = "reject"
+Spam = "reject"
+PII = "reject"
+"Prompt Injection" = "reject"
+Borderline = "review"
+"Low Quality" = "review"

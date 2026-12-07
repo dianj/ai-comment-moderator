@@ -58,7 +58,7 @@ def init_db():
             )""")
         # Columns added after the first version; older databases get them on start-up.
         existing = {r["name"] for r in conn.execute("PRAGMA table_info(comments)")}
-        for column in ("decided_by", "reviewed_by", "reviewed_at"):
+        for column in ("decided_by", "reviewed_by", "reviewed_at", "site", "post_ref"):
             if column not in existing:
                 conn.execute(f"ALTER TABLE comments ADD COLUMN {column} TEXT")
         # Append-only: rows are only ever inserted. A deleted comment keeps its history.
@@ -67,8 +67,8 @@ def init_db():
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
                 comment_id INTEGER NOT NULL,
                 at TEXT NOT NULL,
-                actor TEXT NOT NULL,      -- rule | ai | fallback | human
-                action TEXT NOT NULL,     -- created | override | deleted
+                actor TEXT NOT NULL,      -- rule | ai | fallback | human | system
+                action TEXT NOT NULL,     -- created | override | deleted | notified
                 from_status TEXT,
                 to_status TEXT,
                 details TEXT              -- JSON: model, prompt version, latency, verdict, findings (no values)
@@ -98,6 +98,8 @@ def init_db():
                 prompt_version TEXT,
                 findings TEXT             -- kinds only, e.g. "phone,email"
             )""")
+        if "policy_version" not in {r["name"] for r in conn.execute("PRAGMA table_info(rejected_attempts)")}:
+            conn.execute("ALTER TABLE rejected_attempts ADD COLUMN policy_version TEXT")
         conn.execute("CREATE INDEX IF NOT EXISTS rejected_attempts_visitor ON rejected_attempts (visitor, ts)")
         conn.execute("""
             CREATE TABLE IF NOT EXISTS visitor_blocks (
@@ -190,10 +192,11 @@ def _event(conn, comment_id, actor, action, from_status, to_status, details: dic
     row = {"comment_id": comment_id, "at": _now(), "actor": actor, "action": action, "from_status": from_status,
            "to_status": to_status, "details": json.dumps(details, ensure_ascii=False) if details else None}
     prev = _last_hash(conn)
-    conn.execute(
+    cur = conn.execute(
         "INSERT INTO moderation_events (comment_id, at, actor, action, from_status, to_status, details, prev_hash,"
         " hash) VALUES (:comment_id, :at, :actor, :action, :from_status, :to_status, :details, :prev, :hash)",
         row | {"prev": prev, "hash": _event_hash(prev, row)})
+    return cur.lastrowid
 
 
 def _migrate_events(conn):
@@ -223,48 +226,74 @@ def verify_audit_chain() -> dict:
     return {"ok": True, "events": count}
 
 
-def add_comment(author, content, decision, details) -> int:
+def add_comment(author, content, decision, details, site: str | None = None, post_ref: str | None = None) -> int:
+    """site: the client site the comment came from (None = this server's own page); post_ref: the site's own id
+    for the post, kept for the moderator."""
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")    # the chain needs the last hash and the insert under one write lock
         cur = conn.execute(
             "INSERT INTO comments (author, content, status, category, toxicity_score, ai_reason,"
-            " created_at, decided_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            " created_at, decided_by, site, post_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (author, content, decision.status, decision.category, decision.toxicity_score, decision.reason,
-             datetime.now().strftime("%Y-%m-%d %H:%M"), decision.decided_by))
+             datetime.now().strftime("%Y-%m-%d %H:%M"), decision.decided_by, site, post_ref))
         _event(conn, cur.lastrowid, decision.decided_by, "created", None, decision.status, details)
         return cur.lastrowid
 
 
-def set_status(comment_id: int, status: str, moderator: str, reason: str) -> bool:
-    """A moderator's decision. Returns False if the comment does not exist."""
+def set_status(comment_id: int, status: str, moderator: str, reason: str) -> int | None:
+    """A moderator's decision. Returns the id of its audit event, or None if the comment does not exist."""
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM comments WHERE id = ?", (comment_id,)).fetchone()
         if row is None:
-            return False
+            return None
         conn.execute("UPDATE comments SET status = ?, reviewed_by = ?, reviewed_at = ? WHERE id = ?",
                      (status, moderator, _now(), comment_id))
-        _event(conn, comment_id, "human", "override", row["status"], status,
-               {"moderator": moderator, "reason": reason})
-        return True
+        return _event(conn, comment_id, "human", "override", row["status"], status,
+                      {"moderator": moderator, "reason": reason})
 
 
-def delete_comment(comment_id: int, moderator: str, reason: str) -> bool:
+def delete_comment(comment_id: int, moderator: str, reason: str) -> int | None:
+    """Returns the id of the deletion's audit event, or None if the comment does not exist."""
     with connect() as conn:
         conn.execute("BEGIN IMMEDIATE")
         row = conn.execute("SELECT status FROM comments WHERE id = ?", (comment_id,)).fetchone()
         if row is None:
-            return False
+            return None
         conn.execute("DELETE FROM comments WHERE id = ?", (comment_id,))
-        _event(conn, comment_id, "human", "deleted", row["status"], None, {"moderator": moderator, "reason": reason})
-        return True
+        return _event(conn, comment_id, "human", "deleted", row["status"], None,
+                      {"moderator": moderator, "reason": reason})
 
 
-def public_comments():
+def ping():
+    """Raises if the database cannot be read (GET /api/health)."""
     with connect() as conn:
-        return [dict(r) for r in conn.execute(
-            "SELECT id, author, content, toxicity_score, created_at FROM comments"
-            " WHERE status = 'APPROVED' ORDER BY id DESC")]
+        conn.execute("SELECT COUNT(*) FROM moderation_events").fetchone()
+
+
+def comment_site(comment_id: int) -> str | None:
+    with connect() as conn:
+        row = conn.execute("SELECT site FROM comments WHERE id = ?", (comment_id,)).fetchone()
+    return row["site"] if row else None
+
+
+def record_notification(comment_id: int, details: dict):
+    """The outcome of telling a client site about a decision (moderator/webhooks.py)."""
+    with connect() as conn:
+        conn.execute("BEGIN IMMEDIATE")
+        _event(conn, comment_id, "system", "notified", None, None, details)
+
+
+def public_comments(limit: int = 20, before: int | None = None) -> tuple[list[dict], int]:
+    """This page's approved comments, newest first, `limit` at a time below the id `before`, and how many there are
+    in all. A client site's comments are published on that site."""
+    where = "status = 'APPROVED' AND site IS NULL"
+    with connect() as conn:
+        total = conn.execute(f"SELECT COUNT(*) FROM comments WHERE {where}").fetchone()[0]
+        rows = [dict(r) for r in conn.execute(
+            f"SELECT id, author, content, toxicity_score, created_at FROM comments WHERE {where} AND id < ?"
+            " ORDER BY id DESC LIMIT ?", (before if before is not None else 2**62, limit))]
+    return rows, total
 
 
 def admin_comments(status: str | None, category: str | None, min_toxicity: int, q: str | None,
@@ -339,9 +368,10 @@ def record_rejection(visitor: str, text_key: str, now: int, decision, details: d
                      (forget_before, forget_before))
         conn.execute(
             "INSERT INTO rejected_attempts (ts, visitor, text_key, is_repeat, category, toxicity_score, rule,"
-            " decided_by, model, prompt_version, findings) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            " decided_by, model, prompt_version, findings, policy_version) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (now, visitor, text_key, int(is_repeat), decision.category, decision.toxicity_score, decision.rule,
-             decision.decided_by, details.get("model"), details.get("prompt_version"), kinds))
+             decision.decided_by, details.get("model"), details.get("prompt_version"), kinds,
+             details.get("policy_version")))
 
 
 def block_visitor(visitor: str, now: int, until: int, attempts: int):
