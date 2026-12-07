@@ -36,10 +36,11 @@ POST /api/comments
 | `moderator/detectors.py` | Pure functions, no I/O: EGN (date + checksum), IBAN (ISO 7064 mod 97), phone numbers (Bulgarian and `+CC`), email, links, punctuation-only / repeated-character text. |
 | `moderator/prompts.py` | The system prompt, its version (`PROMPT_VERSION`), the JSON schema of the verdict and the safe construction of the user message. |
 | `moderator/llm.py` | Async OpenAI-compatible client (one per event loop), `response_format: json_schema`, `reasoning_effort`, timeout, Pydantic validation of the answer. |
-| `moderator/policy.py` | The decision rules. Every decision carries the name of the rule that made it and who made it (`rule`, `ai`, `fallback`). |
+| `moderator/policy.py` | The decision rules, read from a versioned policy file (`policies/*.toml`) checked at start-up. Every decision carries the name of the rule that made it and who made it (`rule`, `ai`, `fallback`). |
 | `moderator/pipeline.py` | Runs the layers in order and collects the audit details. |
 | `moderator/db.py` | SQLite: `comments`, the append-only `moderation_events`, admin queries (filters, sort, paging) and a small schema migration for older databases. |
-| `moderator/api.py` | FastAPI routes, admin token check, rate limiter, input models. |
+| `moderator/api.py` | FastAPI routes, admin token and site key checks, rate limiters, health, input models. Database calls run in the thread pool (plain `def` routes, `run_in_threadpool` in the two that wait for the model), so a slow query holds only its own request. |
+| `moderator/webhooks.py` | Signed decision webhooks to client sites, with retries; each delivery is an audit event. |
 | `server.py` | Entry point for `uvicorn server:app`. |
 | `index.html` | The whole UI in one file, vanilla JS, English with a Bulgarian switch. |
 
@@ -130,8 +131,9 @@ as "Hate Speech", and it spent its longest reasoning on exactly those comments.
 | Profanity, Harassment | the model's `REJECTED` or `NEEDS_REVIEW`; never `APPROVED` | `abusive-category` |
 | Borderline, Low Quality | `NEEDS_REVIEW` | `review-category` |
 | Clean, model said `REJECTED` or `NEEDS_REVIEW` | `NEEDS_REVIEW` (the answer contradicts itself) | `clean-but-not-approved` |
-| Clean, toxicity ≥ `REVIEW_TOXICITY_THRESHOLD` (40) | `NEEDS_REVIEW` | `clean-but-high-toxicity` |
+| Clean, toxicity ≥ `review_toxicity` of the policy (40) | `NEEDS_REVIEW` | `clean-but-high-toxicity` |
 | Clean | `APPROVED` | `clean` |
+| another category the policy publishes (e.g. Profanity in `policies/relaxed.toml`), same checks as Clean | `APPROVED` | `allowed-category` |
 | (detector) personal data | `REJECTED` | `pii-detector` |
 | (detector) content-free text | `NEEDS_REVIEW` | `empty-text` |
 | (no valid answer) | `NEEDS_REVIEW` | `llm-unavailable` |
@@ -145,6 +147,44 @@ The gate rows apply after the others and only to automatic decisions ([DECISIONS
 
 Every rule has a test in `tests/test_pipeline.py` (the gate rules in `tests/test_gate.py`), including the
 contradictory model answers.
+
+### The policy file
+
+The table above is the default policy, `policies/default.toml`. The file maps every category to an action
+(`reject`, `reject_or_review`, `review`, `publish`) and holds `review_toxicity`; `MODERATION_POLICY` chooses another
+file (`policies/strict.toml`: insults always rejected, threshold 20; `policies/relaxed.toml`: mild profanity may be
+published, threshold 60). At start-up the file is checked: every category the model can return needs an action, the
+version is a whole number, the threshold is 0–100, and `PII`, `Threat`, `Hate Speech` and `Prompt Injection` must be `reject` (spam, insults
+and the rest are a site's choice); anything else stops the app before it
+serves. Each automatic decision stores `policy_version` (`default v1`) and `policy_digest` (12 hex of the file's
+SHA-256) in its audit event, and each rejection stores the version, so a rule change made without raising the version
+still shows. Detector rules, the fallback and the decision gate stay in code: they are safety, not site taste.
+
+## Client sites
+
+A client site (a blog) moderates its comments before publishing them, as this server's own page does:
+
+```
+WordPress ──POST /api/v1/moderate (X-API-Key)──► pipeline ──► APPROVED  → publish
+                                                          ├─► NEEDS_REVIEW → pending on the site, stored here
+                                                          └─► REJECTED  → refused with the reason, not stored
+moderator decides here ──► POST <site webhook>  {event, id, status, site, at, event_id}
+                           X-Moderator-Timestamp, X-Moderator-Signature: sha256=HMAC(key, ts + "." + body)
+```
+
+- Keys per site (`CLIENT_SITES=name:key`), compared in constant time; a rate limit per site. Webhook URLs come from
+  the server's settings only (`CLIENT_WEBHOOKS`), never from a request.
+- The site's comments are stored with `site` and the site's `post_ref`, shown to moderators with a "from <site>"
+  tag, and never on this server's public feed.
+- The webhook carries no comment text and no moderator name. `event_id` is the decision's audit event; the plugin
+  applies a webhook only if it is above the last one applied to that comment, so a captured older one (APPROVED
+  before a later deletion) cannot be replayed within the signature's five minutes. Use HTTPS in production.
+- A site's visitors have no strike ladder (the moderator never sees their address); the site's anti-spam runs first.
+- `GET /api/health` without the admin token answers only status and database; with it also LM Studio, the model, the
+  gate and the policy. It is sent after the response, three attempts (on a
+  connection error or a 5xx), and the outcome is an audit event (`actor = system`, `action = notified`, HTTP status
+  and attempts). A failed delivery never undoes the decision.
+- `integrations/wordpress/` is the plugin for both sides; see its README.
 
 ## Audit log
 
@@ -190,7 +230,8 @@ admin list. Older databases get the new columns on start-up.
 | Blocked personal data shown to the public, or kept | the public feed returns approved comments only, with selected columns; rejected comments are not stored at all | API: a blocked EGN is not in any response; the database file holds neither the phone number nor the IP |
 | Flooding the review log with the same rejected comment | not stored; repeats answered from a hash without the model; a 24 h block after the fourth rejection | `tests/test_strikes.py` |
 | Prompt injection | delimiters with escaping (also `< /user_comment>`, full-width `＜`, look-alike brackets), a strict schema, the policy layer; the model has no tools, so the worst case is a wrong label | eval set: 8 injection cases; API: no spelling of the tag closes the block |
-| Flooding and oversized input | per-IP rate limit, length limits checked before the LLM | API tests |
+| Flooding and oversized input | per-IP rate limit (addresses forgotten after their window), a limit per client site, length limits checked before the LLM | API tests |
+| Calls from other sites | a key per site; signed webhooks with a timestamp the plugin checks (5 minutes) | API: 401 without the key; the signature on a shared vector, also checked in PHP |
 | Leaking internals | errors are logged on the server only | API: a simulated outage message never reaches the client |
 
 These follow the OWASP Top 10 for LLM Applications, mainly *Prompt Injection* and *Improper Output Handling*.
@@ -204,7 +245,8 @@ These follow the OWASP Top 10 for LLM Applications, mainly *Prompt Injection* an
   the decisions that count as correct and, for harmful content, the acceptable categories. The report
   separates the two errors that matter most: **leaked** (published although it should not be) and
   **over-blocked** (acceptable content rejected). `--repeat` measures consistency, `--regrade` re-scores
-  saved answers when a label was wrong.
+  saved answers when a label was wrong. The report gives Wilson 95 % intervals, a confusion matrix of the allowed
+  against the given decisions, and precision and recall per category (`evals/eval_stats.py`).
 
 Workflow for a reported problem: add an eval case that reproduces it, show it failing, change the prompt or
 the code, then re-run the whole set to check for regressions.
@@ -212,7 +254,8 @@ the code, then re-run the whole set to check for regressions.
 ## Deliberate limits
 
 - **One process.** The rate limiter is in memory and SQLite is a local file. Several workers would need
-  a shared store (for example Redis and PostgreSQL).
+  a shared store (for example Redis and PostgreSQL). Webhook retries run in the process for a few seconds; a
+  production system would queue them.
 - **Tokens instead of user accounts.** One token per moderator puts a name on every override in the audit
   log, but a real deployment would put moderators behind proper login (SSO) with roles.
 - **Comment language.** The UI is in English and Bulgarian, and the eval set is too. Other languages work
