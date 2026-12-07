@@ -34,6 +34,20 @@ os.environ["DECISION_GATE"] = "0"      # the gate's own tests switch it on (test
 from moderator import api, db  # noqa: E402  (must come after the environment is prepared)
 
 
+def _remove_db(path):
+    """A browser test can end while the page's last request still has the database open in a worker thread;
+    Windows refuses to delete an open file, so wait for that request to finish (up to 5 s)."""
+    for _ in range(100):
+        try:
+            os.remove(path)
+            return
+        except FileNotFoundError:
+            return
+        except PermissionError:
+            time.sleep(0.05)
+    os.remove(path)
+
+
 @pytest.fixture(scope="session")
 def fake_lm():
     yield _FAKE
@@ -44,8 +58,7 @@ def fake_lm():
 def clean_state(fake_lm):
     """Every test starts from the seeded demo comments, an empty script and a fresh rate limit."""
     fake_lm.reset()
-    if os.path.exists(os.environ["MODERATION_DB"]):
-        os.remove(os.environ["MODERATION_DB"])
+    _remove_db(os.environ["MODERATION_DB"])
     db.init_db()
     api.rate_limiter.reset()
     api.site_limiter.reset()
