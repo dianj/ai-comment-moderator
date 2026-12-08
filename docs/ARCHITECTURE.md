@@ -218,6 +218,11 @@ from the chain alone; keeping a copy of the last hash elsewhere (a daily export)
 `comments` keeps the current state, plus `decided_by` and `reviewed_by` / `reviewed_at` for the badges in the
 admin list. Older databases get the new columns on start-up.
 
+**Times** are stored in UTC as ISO 8601 with the offset (`2026-12-08T08:00:00+00:00`), so they mean the same on
+any server; the page shows them in the reader's local time. Databases from before this change have their comment
+times converted once on start-up (`PRAGMA user_version` 2). Older audit rows keep the time they were written with
+(server local, no offset), because it is part of their hash; `db.parse_time()` reads both forms.
+
 ## Security
 
 | Risk | Defence | Test |

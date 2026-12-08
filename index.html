@@ -379,6 +379,17 @@
                 .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
+        // Stored times are UTC ISO 8601 ("2026-12-08T08:00:00+00:00"): shown in the reader's local time.
+        // Older rows have no offset (the server's local time) and are shown as written.
+        function formatTime(value) {
+            const text = String(value ?? '');
+            if (!text.includes('T')) return text;
+            const d = new Date(text);
+            if (isNaN(d)) return text;
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         function safeStatus(status) {
             return STATUSES.includes(status) ? status : 'NEEDS_REVIEW';
         }
@@ -406,7 +417,7 @@
                 <div class="comment-item">
                     <div class="comment-meta">
                         <strong>${escapeHtml(c.author)}</strong>
-                        <span>${escapeHtml(c.created_at)} • <span class="badge APPROVED">${escapeHtml(t('verifiedClean'))} (${Number(c.toxicity_score)}%)</span></span>
+                        <span>${escapeHtml(formatTime(c.created_at))} • <span class="badge APPROVED">${escapeHtml(t('verifiedClean'))} (${Number(c.toxicity_score)}%)</span></span>
                     </div>
                     <p>${escapeHtml(c.content)}</p>
                 </div>
@@ -477,7 +488,7 @@
             return `
                 <div class="comment-item">
                     <div class="comment-meta">
-                        <strong>#${id} — ${escapeHtml(c.author)} (${escapeHtml(c.created_at)})</strong>
+                        <strong>#${id} — ${escapeHtml(c.author)} (${escapeHtml(formatTime(c.created_at))})</strong>
                         <span>
                             <span class="badge ${status}">${status}</span>
                             <span class="badge" style="background:#334155; color:#38bdf8;">${escapeHtml(c.category)} • ${escapeHtml(t('toxicity'))}: ${Number(c.toxicity_score)}%</span>
@@ -524,7 +535,7 @@
             const { events } = await res.json();
             box.innerHTML = events.length ? events.map(e => `
                 <div class="history-row">
-                    <span class="history-at">${escapeHtml(e.at)}</span>
+                    <span class="history-at">${escapeHtml(formatTime(e.at))}</span>
                     <span class="history-what">${escapeHtml(t('actor_' + e.actor) || e.actor)} — ${escapeHtml(t('action_' + e.action) || e.action)}
                         ${e.from_status ? escapeHtml(e.from_status) + ' → ' : ''}${escapeHtml(e.to_status || '')}</span>
                     <span class="history-details">${escapeHtml(describeEvent(e))}</span>
@@ -722,7 +733,7 @@
             const { actions } = await res.json();
             document.getElementById('actionsList').innerHTML = actions.length ? actions.map(a => `
                 <div class="action-row">
-                    <span class="history-at">${escapeHtml(a.at)}</span>
+                    <span class="history-at">${escapeHtml(formatTime(a.at))}</span>
                     <strong>${escapeHtml(a.moderator || '?')}</strong> ${escapeHtml(t('actionDone_' + a.action) || a.action)}
                     ${escapeHtml(a.target)}: “${escapeHtml(a.reason || '')}”
                 </div>`).join('') : `<div class="action-row">${escapeHtml(t('noActions'))}</div>`;

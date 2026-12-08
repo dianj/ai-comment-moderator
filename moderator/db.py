@@ -10,7 +10,7 @@ import json
 import secrets
 import sqlite3
 from contextlib import contextmanager
-from datetime import datetime
+from datetime import UTC, datetime
 
 from . import config, detectors
 
@@ -23,7 +23,15 @@ SORT_ORDERS = {
 
 
 def _now() -> str:
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+    """Stored times are UTC ISO 8601 with the offset, e.g. 2026-12-08T08:00:00+00:00; the page shows local time."""
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
+def parse_time(value: str) -> datetime:
+    """A stored time as an aware datetime. Rows written before schema version 2 have no offset
+    ("2026-11-20 10:00[:00]"): they were the server's local time."""
+    parsed = datetime.fromisoformat(value)
+    return parsed if parsed.tzinfo else parsed.astimezone()
 
 
 def _unicode_lower(value):
@@ -79,8 +87,12 @@ def init_db():
                 conn.execute(f"ALTER TABLE moderation_events ADD COLUMN {column} TEXT")
         conn.execute("CREATE TABLE IF NOT EXISTS audit_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
         conn.execute("INSERT OR IGNORE INTO audit_meta (key, value) VALUES ('hash_key', ?)", (secrets.token_hex(32),))
-        if conn.execute("PRAGMA user_version").fetchone()[0] < AUDIT_SCHEMA_VERSION:
+        version = conn.execute("PRAGMA user_version").fetchone()[0]
+        if version < 1:
             _migrate_events(conn)
+        if version < 2:
+            _migrate_comment_times(conn)
+        if version < AUDIT_SCHEMA_VERSION:
             conn.execute(f"PRAGMA user_version = {AUDIT_SCHEMA_VERSION}")
         # Rejected comments are not stored (moderator/strikes.py): only what was decided, never the text or the IP.
         conn.execute("""
@@ -134,7 +146,7 @@ def init_db():
 
 # --- audit log ----------------------------------------------------------------------------------
 
-AUDIT_SCHEMA_VERSION = 1     # 1 = findings hashed, verdict parsed and masked, hash chain
+AUDIT_SCHEMA_VERSION = 2     # 1 = findings hashed, verdict parsed and masked, hash chain; 2 = UTC times
 
 
 def _hash_key(conn) -> bytes:
@@ -213,6 +225,16 @@ def _migrate_events(conn):
         prev = r["hash"]
 
 
+def _migrate_comment_times(conn):
+    """Once, for databases from before schema version 2: comment times (server local, no offset) become UTC ISO.
+    Audit rows keep the time they were written with: it is part of their hash, and parse_time() reads both forms."""
+    for column in ("created_at", "reviewed_at"):
+        for r in conn.execute(f"SELECT id, {column} FROM comments WHERE {column} IS NOT NULL"
+                              f" AND instr({column}, 'T') = 0").fetchall():
+            utc = parse_time(r[column]).astimezone(UTC).isoformat(timespec="seconds")
+            conn.execute(f"UPDATE comments SET {column} = ? WHERE id = ?", (utc, r["id"]))
+
+
 def verify_audit_chain() -> dict:
     """{"ok": True, "events": n}, or {"ok": False, "first_broken_id": id} for the first row that was changed or
     follows a removed row. (Removing the newest rows cannot be seen from the chain alone; keeping a copy of the last
@@ -235,7 +257,7 @@ def add_comment(author, content, decision, details, site: str | None = None, pos
             "INSERT INTO comments (author, content, status, category, toxicity_score, ai_reason,"
             " created_at, decided_by, site, post_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             (author, content, decision.status, decision.category, decision.toxicity_score, decision.reason,
-             datetime.now().strftime("%Y-%m-%d %H:%M"), decision.decided_by, site, post_ref))
+             _now(), decision.decided_by, site, post_ref))
         _event(conn, cur.lastrowid, decision.decided_by, "created", None, decision.status, details)
         return cur.lastrowid
 
@@ -330,6 +352,7 @@ def events(comment_id: int) -> list[dict]:
             "SELECT * FROM moderation_events WHERE comment_id = ? ORDER BY id", (comment_id,))]
     for r in rows:
         r["details"] = json.loads(r["details"]) if r["details"] else None
+        r["at"] = parse_time(r["at"]).astimezone(UTC).isoformat(timespec="seconds")   # old rows: server local
     return rows
 
 
@@ -403,7 +426,7 @@ def rejection_summary(since: int, now: int) -> dict:
 def recent_actions(limit: int) -> list[dict]:
     """Moderator actions that leave no row in the comment list: deletions and lifted blocks, newest first."""
     with connect() as conn:
-        deleted = [{"ts": datetime.strptime(r["at"], "%Y-%m-%d %H:%M:%S").timestamp(), "action": "deleted",
+        deleted = [{"ts": parse_time(r["at"]).timestamp(), "action": "deleted",
                     "target": f"comment #{r['comment_id']}", **json.loads(r["details"] or "{}")}
                    for r in conn.execute("SELECT comment_id, at, details FROM moderation_events"
                                          " WHERE action = 'deleted' ORDER BY id DESC LIMIT ?", (limit,))]
@@ -412,5 +435,5 @@ def recent_actions(limit: int) -> list[dict]:
                   for r in conn.execute("SELECT * FROM visitor_blocks WHERE lifted_ts IS NOT NULL"
                                         " ORDER BY lifted_ts DESC LIMIT ?", (limit,))]
     actions = sorted(deleted + lifted, key=lambda a: a["ts"], reverse=True)[:limit]
-    return [{"at": datetime.fromtimestamp(a["ts"]).strftime("%Y-%m-%d %H:%M"), "action": a["action"],
+    return [{"at": datetime.fromtimestamp(a["ts"], UTC).isoformat(timespec="seconds"), "action": a["action"],
              "target": a["target"], "moderator": a.get("moderator"), "reason": a.get("reason")} for a in actions]

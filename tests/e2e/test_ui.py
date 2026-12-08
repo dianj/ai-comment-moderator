@@ -288,3 +288,26 @@ def test_repeated_rejections_block_the_visitor_and_a_moderator_can_unblock(page,
     page.click("#tabPublic")
     page.reload()
     page.wait_for_function("!document.getElementById('submitBtn').disabled")
+
+
+def test_times_are_shown_in_the_readers_local_time(browser, app_url, fake_lm):
+    """Stored times are UTC (T25.S7); a reader in Tokyo sees Tokyo time, without the offset."""
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+
+    fake_lm.verdict("APPROVED", "Clean", 0, "OK")
+    httpx.post(f"{app_url}/api/comments", json={"author": "Tokyo reader", "content": "Hello from far away."})
+    [stored] = [c for c in httpx.get(f"{app_url}/api/comments").json()["public"] if c["author"] == "Tokyo reader"]
+    tokyo = datetime.fromisoformat(stored["created_at"]).astimezone(ZoneInfo("Asia/Tokyo"))
+    expected = tokyo.strftime("%Y-%m-%d %H:%M")
+
+    context = browser.new_context(timezone_id="Asia/Tokyo")
+    try:
+        page = context.new_page()
+        page.goto(app_url)
+        item = page.locator("#publicCommentsList .comment-item", has_text="Hello from far away.")
+        item.wait_for()
+        text = item.inner_text()
+        assert expected in text and "+00:00" not in text and stored["created_at"] not in text
+    finally:
+        context.close()
