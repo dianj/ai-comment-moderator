@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml/badge.svg)](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Status:** complete portfolio demo · verified 2026-12-07: 271 tests, 99 % line coverage; evals Gemma 80/81, Qwen 69/81, held-out 46/46 · 35/46, 0 leaked and 0 over-blocked on every run.
+**Status:** complete portfolio demo · verified 2026-12-08: 279 tests, 99 % line coverage; evals Gemma 80/81, Qwen 69/81, held-out 46/46 · 35/46, 0 leaked and 0 over-blocked on every run.
 
 A moderation pipeline for a blog's comment section, in English and Bulgarian. Every comment is checked before it is published: clean comments go live, harmful ones are blocked with a reason (and not stored), and unclear ones wait for a human moderator, who can review, override or delete them and see the full history of every decision.
 
@@ -51,13 +51,15 @@ Measured with `evals/run_evals.py` on 81 hand-labelled comments (76 before the o
 | First prototype: the model decides everything (66 cases then) | 65/66 | 1 | 0 | 12 s / 51 s |
 | **Current pipeline, reasoning off** (the default), 3 runs | **228/228** | **0** | **0** | **1.7 s / 2.0 s** |
 | Current pipeline, the model's default reasoning, 1 run (76 cases) | 76/76 | 0 | 0 | 12.4 s / 24.0 s |
-| Current pipeline **with the decision gate** (the default), Gemma, 1 run | **80/81** (93–100 %) | **0** | **0** | 3.2 s / 3.7 s ¹ |
-| The same with **Qwen 3.8 27B** (UD-Q3_K_XL), 1 run | 69/81 (76–91 %) | **0** | **0** | 4.6 s / 5.5 s ² |
+| Current pipeline **with the decision gate** (the default), Gemma, 1 run | **80/81** (93–100 %) | **0** | **0** | 1.1 s / 1.3 s ¹ |
+| The same with **Qwen 3.8 27B** (UD-Q3_K_XL), 1 run | 69/81 (76–91 %) | **0** | **0** | 2.2 s / 2.6 s ² |
 
-¹ Back to back on the same machine the gate adds 0.33 s (p50 3.06 s → 3.39 s). The gate sent 3 comments to review where it disagreed with the main call; the one miss is an indirect arson call that the main call rejected and the gate wanted a person to see ([report](evals/results/gate-on.md)).
-² All 12 misses went to a person instead of being decided automatically: 8 comments that should be rejected and 4 acceptable ones held for review (the gate was not sure enough; 21 of 81 sent to review). None was published and nothing acceptable was rejected ([report](evals/results/gate-on-qwen-q3kxl.md)). Qwen runs as Unsloth's UD-Q3_K_XL quantisation since 2026-12-04; the Q3_K_M before it had 70/81 at 14.4 s / 18.1 s, its 11 misses also all sent to review ([report](evals/results/gate-on-qwen.md)). With Qwen the thresholds cost automation, not safety.
+¹ Run 2026-12-08 ([report](evals/results/s2-dev-gemma.md)). The one miss is a clean comment that fell back to review because the first request arrived while LM Studio was still loading the model; run again it was approved 3 times out of 3. The gate sent 2 comments to review where it disagreed with the main call. The run before it (2026-11-30, [report](evals/results/gate-on.md)) also had 80/81; its miss was an indirect arson call that the main call rejected and the gate wanted a person to see. Measured then, the gate added 0.33 s (p50 3.06 s → 3.39 s).
+² All 12 misses went to a person instead of being decided automatically: 8 comments that should be rejected and 4 acceptable ones held for review (the gate was not sure enough; 22 of 81 sent to review). None was published and nothing acceptable was rejected ([report](evals/results/s2-dev-qwen.md), 2026-12-08; the same 69/81 on 2026-12-04: [report](evals/results/gate-on-qwen-q3kxl.md)). Qwen runs as Unsloth's UD-Q3_K_XL quantisation since 2026-12-04; the Q3_K_M before it had 70/81 at 14.4 s / 18.1 s, its 11 misses also all sent to review ([report](evals/results/gate-on-qwen.md)). With Qwen the thresholds cost automation, not safety.
 
-The ranges in brackets are 95 % intervals (Wilson): with 81 comments, 80/81 means the true rate is likely between 93 % and 100 %, not that it is 99 %. 0 leaked of 52 harmful comments still allows up to 7 %. Each report also has a confusion matrix of expected against given decisions and precision and recall per category: with Gemma every category label was right when given (precision 100 %); with Qwen one comment that the set calls Harassment or Borderline (wishing the author a data leak) was labelled Threat and went to review, and all its misses are in the column "sent to review" ([Gemma](evals/results/gate-on.md), [Qwen](evals/results/gate-on-qwen-q3kxl.md)).
+The latencies of the two gate rows were measured on 2026-12-08. Before that, LM Studio placed part of the model in system RAM (shared with the integrated GPU); the earlier figures in this table and in the linked older reports (Gemma 3.2 s, Qwen 4.6 s) come from that setup and are not comparable with the new ones. The speed-up is a machine setting, not a code change.
+
+The ranges in brackets are 95 % intervals (Wilson): with 81 comments, 80/81 means the true rate is likely between 93 % and 100 %, not that it is 99 %. 0 leaked of 52 harmful comments still allows up to 7 %. Each report also has a confusion matrix of expected against given decisions and precision and recall per category: with Gemma every category label was right when given (precision 100 %); with Qwen one comment that the set calls Harassment or Borderline (wishing the author a data leak) was labelled Threat and went to review, and all its misses are in the column "sent to review" ([Gemma](evals/results/s2-dev-gemma.md), [Qwen](evals/results/s2-dev-qwen.md)).
 
 Detectors decide 15% of the cases without an LLM call (12/81). No answer failed the schema in any run.
 
@@ -106,7 +108,7 @@ All settings are in [`.env.example`](.env.example): model URL and name, reasonin
 
 ## Testing
 
-**271 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
+**279 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
 
 | Suite | What it covers |
 |---|---|

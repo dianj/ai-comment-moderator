@@ -73,7 +73,9 @@ or review).
   UD-Q3_K_XL quantisation (`evals/results/gate-on-qwen-q3kxl.md`, gate re-collected and re-calibrated): 0 leaked,
   0 over-blocked, 69/81, all 12 misses sent to review (8 expected rejections, 4 acceptable comments).
 - **Latency:** the gate runs beside the main call. Measured back to back on the same machine: p50 3.06 s without
-  the gate, 3.39 s with it (+0.33 s).
+  the gate, 3.39 s with it (+0.33 s) (2026-11-30, with part of the model in system RAM). On 2026-12-08, with the
+  model fully on the GPU, the whole pipeline with the gate took p50 1.1 s (Gemma) and 2.2 s (Qwen); the gate's own
+  share was not measured again.
 
 Reliability diagrams: [Gemma](../evals/decisions/calibration/moderator.outcome.svg),
 [Qwen](../evals/decisions/calibration/qwen3.8-27b/moderator.outcome.svg). Reports:
