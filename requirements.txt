@@ -1,7 +1,7 @@
 # Tested versions; the upper bounds keep the next major release from breaking a fresh install.
-fastapi>=0.165.1,<1
-uvicorn>=0.55.0,<1
-openai>=3.63.0,<4
+fastapi>=0.165.2,<1
+uvicorn>=0.56.0,<1
+openai>=3.66.0,<4
 pydantic>=2.14.4,<3
-python-dotenv>=1.2,<2
+python-dotenv>=1.2.4,<2
 httpx>=0.28.1,<1
