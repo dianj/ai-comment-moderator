@@ -63,6 +63,8 @@ jobs:
         run: for f in integrations/wordpress/ai-comment-moderator/*.php; do php -l "$f"; done
       - name: Signature check
         run: php integrations/wordpress/tests/signature-test.php
+      - name: Comment check (WordPress stubbed)
+        run: php integrations/wordpress/tests/check-comment-test.php
 
   docker:
     runs-on: ubuntu-latest

@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml/badge.svg)](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Status:** complete portfolio demo · verified 2026-12-08: 279 tests, 99 % line coverage; evals Gemma 80/81, Qwen 69/81, held-out 46/46 · 35/46, 0 leaked and 0 over-blocked on every run.
+**Status:** complete portfolio demo · verified 2026-12-22: 280 tests, 99 % line coverage; evals (2026-12-08) Gemma 80/81, Qwen 69/81, held-out 46/46 · 35/46, 0 leaked and 0 over-blocked on every run.
 
 A moderation pipeline for a blog's comment section, in English and Bulgarian. Every comment is checked before it is published: clean comments go live, harmful ones are blocked with a reason (and not stored), and unclear ones wait for a human moderator, who can review, override or delete them and see the full history of every decision.
 
@@ -108,7 +108,7 @@ All settings are in [`.env.example`](.env.example): model URL and name, reasonin
 
 ## Testing
 
-**279 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
+**280 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
 
 | Suite | What it covers |
 |---|---|
@@ -162,7 +162,7 @@ Design details, the policy table and the security model are in [docs/ARCHITECTUR
 
 ## Limitations
 
-A local portfolio demo: one process (the rate limit is in memory, SQLite is a file), tokens per moderator instead of real accounts (SSO, roles), visitors told apart by IP only (people behind one shared address share their strikes; there is no login), and the eval set covers English and Bulgarian only. The hash chain shows changed or removed rows, but not removed newest rows unless the last hash is also kept elsewhere. Webhooks are retried for a few seconds inside the process, not queued: a site that is down longer misses the decision (the audit log shows the failed delivery). The WordPress plugin is checked with PHP and against the moderator's signing code, but has not been run in a WordPress installation. A client site's visitors have no strike ladder here (the moderator does not see their address): the site's own anti-spam runs first, and calls are limited per site. Use HTTPS between the moderator and a site in production: webhooks are signed, not encrypted.
+A local portfolio demo: one process (the rate limit is in memory, SQLite is a file), tokens per moderator instead of real accounts (SSO, roles), visitors told apart by IP only (people behind one shared address share their strikes; there is no login), and the eval set covers English and Bulgarian only. The hash chain shows changed or removed rows, but not removed newest rows unless the last hash is also kept elsewhere. Webhooks are retried for a few seconds inside the process, not queued: a site that is down longer misses the decision (the audit log shows the failed delivery). The WordPress plugin is checked with PHP (signature, and the comment check against WordPress stubs) and was run by hand once in WordPress 7.2 in Docker; that run is not in CI. A client site's visitors have no strike ladder here (the moderator does not see their address): the site's own anti-spam runs first, and calls are limited per site. Use HTTPS between the moderator and a site in production: webhooks are signed, not encrypted.
 
 ## License
 

@@ -182,8 +182,9 @@ moderator decides here ──► POST <site webhook>  {event, id, status, site, 
 - A site's visitors have no strike ladder (the moderator never sees their address); the site's anti-spam runs first.
 - `GET /api/health` without the admin token answers only status and database; with it also LM Studio, the model, the
   gate and the policy. It is sent after the response, three attempts (on a
-  connection error or a 5xx), and the outcome is an audit event (`actor = system`, `action = notified`, HTTP status
-  and attempts). A failed delivery never undoes the decision.
+  connection error or a 5xx), and the outcome is an audit event (`actor = system`, `action = notified`, HTTP status,
+  attempts and `applied`). Only 204 counts as applied: a wrong URL can answer 200 with a page (WordPress's
+  `/wp-json/` with Plain permalinks), which is logged as a warning. A failed delivery never undoes the decision.
 - `integrations/wordpress/` is the plugin for both sides; see its README.
 
 ## Audit log

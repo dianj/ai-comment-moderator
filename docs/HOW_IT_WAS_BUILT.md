@@ -65,4 +65,6 @@ file and function, a fix and a test. The rule for each item:
 The evals are small (81 development and 46 held-out comments), so one run's rate has a wide interval: 80/81 is
 93–100 %, not 99 %. The labels are one person's judgement of a comment section's norms. The fake LLM in the tests is
 only as faithful as the scripts written for it. The WordPress plugin's signature check is tested against the
-moderator's own signing code, but the plugin has not been run in a WordPress installation.
+moderator's own signing code and its comment check against WordPress stubs; it was run by hand once in WordPress 7.2
+(Docker), which found three bugs the stubs had not (each comment sent twice, slashed text, a webhook URL that answers
+200 without applying anything). That run is not repeated in CI.

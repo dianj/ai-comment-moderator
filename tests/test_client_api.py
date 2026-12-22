@@ -164,7 +164,8 @@ def test_the_delivery_is_retried_and_recorded_in_the_audit_log(client, fake_lm, 
     assert len(receiver.calls) == 2
     notified = [e for e in db.events(cid) if e["action"] == "notified"]
     assert notified[0]["actor"] == "system"
-    assert notified[0]["details"] == {"site": CLIENT_SITE, "status": "REJECTED", "http_status": 204, "attempts": 2}
+    assert notified[0]["details"] == {"site": CLIENT_SITE, "status": "REJECTED", "http_status": 204, "attempts": 2,
+                                     "applied": True}
 
 
 def test_a_failed_delivery_does_not_undo_the_decision(client, fake_lm, admin_headers, receiver):
@@ -177,6 +178,18 @@ def test_a_failed_delivery_does_not_undo_the_decision(client, fake_lm, admin_hea
     row = next(c for c in client.get("/api/admin/comments", headers=admin_headers).json()["audit_log"]
                if c["id"] == cid)
     assert row["status"] == "APPROVED"
+
+
+def test_a_200_page_is_not_taken_for_the_plugins_answer(client, fake_lm, admin_headers, receiver, caplog):
+    # A WordPress site with Plain permalinks answers /wp-json/... with its home page (200): nothing was applied.
+    receiver.answers = [200]
+    cid = held_for_review(client, fake_lm)
+    with caplog.at_level("WARNING", logger="moderator.webhooks"):
+        override(client, admin_headers, cid, "APPROVED")
+    assert len(receiver.calls) == 1                              # a retry would get the same page
+    [notified] = [e for e in db.events(cid) if e["action"] == "notified"]
+    assert notified["details"]["http_status"] == 200 and notified["details"]["applied"] is False
+    assert "not applied" in caplog.text
 
 
 def test_an_unreachable_site_is_recorded_as_an_error(client, fake_lm, admin_headers, monkeypatch):

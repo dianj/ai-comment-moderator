@@ -19,6 +19,17 @@ final class AI_Comment_Moderator {
 	/** The moderator's id of the comment being saved, from pre_comment_approved to comment_post. */
 	private static ?int $pending_id = null;
 
+	/**
+	 * The answer for the comment being saved. WordPress 6.7+ applies pre_comment_approved twice for one comment
+	 * (wp_new_comment checks the data again after its filters): the second time gets the same answer, without asking
+	 * the moderator again (that would run the model twice and leave a second queue entry no comment points to).
+	 * Keyed by post, parent and e-mail, not by the text: the filters in between may change the text (kses removes
+	 * tags). Cleared when the comment is saved; a refusal is not kept (WordPress stops there).
+	 *
+	 * @var array{0: string, 1: int, 2: ?int}|null  [comment key, answer, moderator id]
+	 */
+	private static ?array $last = null;
+
 	public static function init(): void {
 		add_filter( 'pre_comment_approved', array( __CLASS__, 'check_comment' ), 99, 2 );
 		add_action( 'comment_post', array( __CLASS__, 'remember_id' ), 10, 1 );
@@ -36,6 +47,19 @@ final class AI_Comment_Moderator {
 		if ( in_array( $approved, array( 'spam', 'trash' ), true ) || current_user_can( 'moderate_comments' ) ) {
 			return $approved;     // another filter (an anti-spam plugin) already decided, or a site moderator wrote it
 		}
+		$key = (int) ( $commentdata['comment_post_ID'] ?? 0 ) . '|' . (int) ( $commentdata['comment_parent'] ?? 0 ) . '|'
+			. strtolower( trim( (string) wp_unslash( $commentdata['comment_author_email'] ?? '' ) ) );
+		if ( null !== self::$last && self::$last[0] === $key ) {
+			self::$pending_id = self::$last[2];
+			return self::$last[1];
+		}
+		$answer     = self::ask_moderator( $commentdata );
+		self::$last = is_wp_error( $answer ) ? null : array( $key, $answer, self::$pending_id );
+		return $answer;
+	}
+
+	/** One call to the moderator: 1 = publish, 0 = hold as pending, WP_Error = refuse with the reason. */
+	private static function ask_moderator( array $commentdata ) {
 		$url = rtrim( (string) get_option( 'ai_moderator_url', '' ), '/' );
 		$key = (string) get_option( 'ai_moderator_key', '' );
 		if ( '' === $url || '' === $key ) {
@@ -51,8 +75,9 @@ final class AI_Comment_Moderator {
 				),
 				'body'    => wp_json_encode(
 					array(
-						'author'   => (string) ( $commentdata['comment_author'] ?? '' ),
-						'content'  => (string) ( $commentdata['comment_content'] ?? '' ),
+						// WordPress passes comment data slashed (wp_slash): send the text as the visitor wrote it.
+						'author'   => (string) wp_unslash( $commentdata['comment_author'] ?? '' ),
+						'content'  => (string) wp_unslash( $commentdata['comment_content'] ?? '' ),
 						'post_ref' => 'post-' . (int) ( $commentdata['comment_post_ID'] ?? 0 ),
 					)
 				),
@@ -77,6 +102,7 @@ final class AI_Comment_Moderator {
 
 	/** Keeps the moderator's id with the saved comment, so a later decision can find it. */
 	public static function remember_id( int $comment_id ): void {
+		self::$last = null;      // the comment is saved: the next one is asked about again
 		if ( null !== self::$pending_id ) {
 			add_comment_meta( $comment_id, '_ai_moderator_id', self::$pending_id, true );
 			self::$pending_id = null;
