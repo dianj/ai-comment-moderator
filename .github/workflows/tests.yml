@@ -65,6 +65,8 @@ jobs:
         run: php integrations/wordpress/tests/signature-test.php
       - name: Comment check (WordPress stubbed)
         run: php integrations/wordpress/tests/check-comment-test.php
+      - name: Settings page (WordPress stubbed)
+        run: php integrations/wordpress/tests/settings-test.php
 
   docker:
     runs-on: ubuntu-latest

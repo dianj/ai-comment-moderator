@@ -30,7 +30,8 @@ moderator gets the text as the visitor wrote it (WordPress's copy is slashed: `O
 ## Set-up
 
 1. Copy `ai-comment-moderator/` to `wp-content/plugins/` and activate it.
-2. Settings → AI Comment Moderator: the moderator's URL and a long random key. The page shows the webhook URL.
+2. Settings → AI Comment Moderator: the moderator's URL and a long random key. The page shows the webhook URL. It
+   never shows the saved key: the field stays empty, an empty field keeps the key, a new value replaces it.
 3. On the moderator: `CLIENT_SITES=myblog:<the same key>` and `CLIENT_WEBHOOKS=myblog:<the URL the page shows>`.
    Copy the URL, do not type it: with the default Plain permalinks it is
    `https://<blog>/index.php?rest_route=/ai-moderator/v1/decision`, and `https://<blog>/wp-json/...` then answers
@@ -48,11 +49,14 @@ anti-spam, which runs before this plugin, should stop floods. The moderator limi
 `tests/signature-test.php` checks the signature function on a vector that the Python tests sign with the
 moderator's code (`tests/test_client_api.py`), so both sides agree on the format. `tests/check-comment-test.php`
 runs the comment check with WordPress replaced by small stubs: one moderator call per comment although WordPress
-checks it twice, the first answer's id kept, the text sent unslashed, fail closed. CI runs both with `php -l` on
-the plugin.
+checks it twice, the first answer's id kept, the text sent unslashed, fail closed. `tests/settings-test.php` checks
+that the settings page never prints the saved key and that an empty field keeps it. CI runs all three with `php -l`
+on the plugin. The settings page was also tried by hand in WordPress 7.2 on 2026-12-23 (key not in the page; empty
+save keeps it, a new key replaces it, the first save works).
 
 Run by hand on 2026-12-22 against WordPress 7.2 (official Docker image, local only) with comments posted through
 the site's form: publish, refuse with the reason (403, nothing stored), pending; approve, reject (trash), approve
 again from the trash and delete from the moderator; an older decision 409; an old or wrong signature or key 401;
 moderator down → pending; an administrator's comment not sent. That run found the double call, the slashed text and
-the `/wp-json/` URL that answers 200 with Plain permalinks (all fixed since). It is not part of CI.
+the `/wp-json/` URL that answers 200 with Plain permalinks (all fixed since); it also showed the saved key in the
+settings page's HTML (fixed 2026-12-23). It is not part of CI.

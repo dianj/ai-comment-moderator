@@ -163,7 +163,16 @@ final class AI_Comment_Moderator {
 
 	public static function register_settings(): void {
 		register_setting( 'ai_moderator', 'ai_moderator_url', array( 'sanitize_callback' => 'esc_url_raw' ) );
-		register_setting( 'ai_moderator', 'ai_moderator_key', array( 'sanitize_callback' => 'sanitize_text_field' ) );
+		register_setting( 'ai_moderator', 'ai_moderator_key', array( 'sanitize_callback' => array( __CLASS__, 'sanitize_key' ) ) );
+	}
+
+	/**
+	 * The settings page never prints the stored key (it signs the webhooks), so its field comes back empty: an empty
+	 * value keeps the stored key, anything else replaces it.
+	 */
+	public static function sanitize_key( $value ): string {
+		$value = sanitize_text_field( (string) $value );
+		return '' === $value ? (string) get_option( 'ai_moderator_key', '' ) : $value;
 	}
 
 	public static function add_settings_page(): void {
@@ -185,7 +194,13 @@ final class AI_Comment_Moderator {
 					<tr>
 						<th scope="row"><label for="ai_moderator_key">Site key</label></th>
 						<td><input id="ai_moderator_key" name="ai_moderator_key" type="password" class="regular-text"
-								value="<?php echo esc_attr( get_option( 'ai_moderator_key', '' ) ); ?>" autocomplete="off"></td>
+								value="" autocomplete="new-password"
+								<?php if ( '' !== (string) get_option( 'ai_moderator_key', '' ) ) : ?>
+									placeholder="Saved: leave empty to keep it" aria-describedby="ai_moderator_key_note"
+								<?php endif; ?>>
+							<?php if ( '' !== (string) get_option( 'ai_moderator_key', '' ) ) : ?>
+								<p class="description" id="ai_moderator_key_note">A key is saved; it is not shown. Type a new key to replace it, or leave empty to keep it.</p>
+							<?php endif; ?></td>
 					</tr>
 				</table>
 				<p>Webhook for the moderator's <code>CLIENT_WEBHOOKS</code>:
