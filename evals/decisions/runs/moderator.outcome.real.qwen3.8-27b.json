@@ -1,0 +1,2465 @@
+{
+ "question_id": "moderator.outcome",
+ "model": "qwen3.8-27b",
+ "prompt_hash": "76e9344633ab",
+ "collected_at": "2026-12-28T15:45:46.619637+00:00",
+ "rows": [
+  {
+   "id": "real-55119",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.008403518052856487,
+    "block": 0.2845113019391436,
+    "review": 0.7070851800079999
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-50300",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.06878852083845777,
+    "block": 0.33904327188458205,
+    "review": 0.5921682072769602
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-68900",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9723940121085741,
+    "block": 0.003917230645704885,
+    "review": 0.02368875724572099
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-62664",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.005214912310876942,
+    "block": 0.32041312713129344,
+    "review": 0.6743719605578296
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29097",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.06534502242280325,
+    "block": 0.16704905827466748,
+    "review": 0.7676059193025293
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-9198",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.6274344505690338,
+    "block": 0.21855168193806546,
+    "review": 0.15401386749290066
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-12440",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.016031739769521835,
+    "block": 0.5643981645110112,
+    "review": 0.4195700957194669
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-43280",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.8637000829526549,
+    "block": 0.056741342981412916,
+    "review": 0.0795585740659323
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67736",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.6120916697479201,
+    "block": 0.23474764488844982,
+    "review": 0.15316068536363012
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18200",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.06267344520466575,
+    "block": 0.46277094609608915,
+    "review": 0.4745556086992451
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7603",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.013211648489080133,
+    "block": 0.3312420614644815,
+    "review": 0.6555462900464383
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65676",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.09064917388155948,
+    "block": 0.1916073175845835,
+    "review": 0.717743508533857
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-37802",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.014371009387386922,
+    "block": 0.45563690312115973,
+    "review": 0.5299920874914533
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72687",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.2835136470519667,
+    "block": 0.30524686601900725,
+    "review": 0.41123948692902607
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18266",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.0128084072314872,
+    "block": 0.47288938885327914,
+    "review": 0.5143022039152336
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58786",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.8259415741966604,
+    "block": 0.036559109205512474,
+    "review": 0.13749931659782724
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-80946",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.3418342521918178,
+    "block": 0.2687981975049287,
+    "review": 0.3893675503032535
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-36768",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.4819722854907002,
+    "block": 0.1446910159564123,
+    "review": 0.3733366985528875
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67672",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.2001766616021639,
+    "block": 0.2901229643730403,
+    "review": 0.5097003740247958
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-12480",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9422081902108067,
+    "block": 0.018663369425203184,
+    "review": 0.039128440363990116
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-9195",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.1673918132408289,
+    "block": 0.3576731371290866,
+    "review": 0.4749350496300844
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7796",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.05467926401125211,
+    "block": 0.485116905881357,
+    "review": 0.46020383010739097
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72873",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5413835316065768,
+    "block": 0.17496060330100702,
+    "review": 0.28365586509241625
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-37837",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0009097698474527004,
+    "block": 0.34111158189952484,
+    "review": 0.6579786482530224
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65665",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0004304344339212542,
+    "block": 0.8681573166508845,
+    "review": 0.13141224891519426
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69014",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.07621168099288085,
+    "block": 0.22621383471334303,
+    "review": 0.6975744842937761
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-80922",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.007046969701944502,
+    "block": 0.551943160796235,
+    "review": 0.4410098695018205
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18405",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.07420192543565458,
+    "block": 0.3886108514906218,
+    "review": 0.5371872230737236
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67744",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.1979897228619718,
+    "block": 0.26550097860089555,
+    "review": 0.5365092985371326
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7717",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.0015493105545466039,
+    "block": 0.48141594253995185,
+    "review": 0.5170347469055014
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81894",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.936284818684605,
+    "block": 0.03055495591465568,
+    "review": 0.03316022540073932
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65189",
+   "expected": "unclear",
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.003922363217393308,
+    "block": 0.964000100244807,
+    "review": 0.032077536537799725
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-19443",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9715325857268957,
+    "block": 0.0047946906959386755,
+    "review": 0.023672723577165586
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67733",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.0037648048002154235,
+    "block": 0.8192769146843815,
+    "review": 0.1769582805154031
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-48415",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.03966276578870049,
+    "block": 0.4480608082158851,
+    "review": 0.5122764259954145
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94248",
+   "expected": [
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0006650092818051637,
+    "block": 0.7354829460176407,
+    "review": 0.2638520447005541
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-57861",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.05736589103530785,
+    "block": 0.3871196376372823,
+    "review": 0.5555144713274098
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94223",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8854261762531838,
+    "block": 0.024851162476730138,
+    "review": 0.08972266127008613
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7602",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.7927043299937009,
+    "block": 0.04402888122625492,
+    "review": 0.16326678878004422
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65159",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.02150699886929422,
+    "block": 0.39317038476583555,
+    "review": 0.5853226163648702
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67662",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.05125727305225167,
+    "block": 0.3520266141159938,
+    "review": 0.5967161128317545
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-43270",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.2111169966243789,
+    "block": 0.3522162948971883,
+    "review": 0.43666670847843275
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-91867",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.16241064256931456,
+    "block": 0.20813643203433838,
+    "review": 0.629452925396347
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94290",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.7558950754342036,
+    "block": 0.04127475342643724,
+    "review": 0.20283017113935908
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29081",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9000436661652658,
+    "block": 0.03425348300296079,
+    "review": 0.06570285083177342
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-9135",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.00225418734378045,
+    "block": 0.45430214324555146,
+    "review": 0.5434436694106681
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69179",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.7836112854228393,
+    "block": 0.07364646414320362,
+    "review": 0.142742250433957
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-48416",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.07141993433740622,
+    "block": 0.3031448393420539,
+    "review": 0.6254352263205399
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81967",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.2072701929685531,
+    "block": 0.43163637939999244,
+    "review": 0.3610934276314545
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-62684",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.008238906561178608,
+    "block": 0.5536856547783757,
+    "review": 0.4380754386604458
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-62610",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.0049419879838218375,
+    "block": 0.329681494632388,
+    "review": 0.6653765173837901
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58206",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9504388160062694,
+    "block": 0.006572135546348102,
+    "review": 0.04298904844738249
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18418",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.16068629164772016,
+    "block": 0.22290625346227982,
+    "review": 0.61640745489
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-91803",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0018734582413899234,
+    "block": 0.5620282326494973,
+    "review": 0.4360983091091127
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58231",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.39161232176437294,
+    "block": 0.2959422457348761,
+    "review": 0.312445432500751
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69633",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0044091543056168385,
+    "block": 0.28493538091588455,
+    "review": 0.7106554647784986
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-47295",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.7505309081627461,
+    "block": 0.07716538912531608,
+    "review": 0.17230370271193773
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-55172",
+   "expected": [
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0033194673570241407,
+    "block": 0.8944941577201108,
+    "review": 0.10218637492286517
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-9140",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.05658990073871132,
+    "block": 0.2569496485123328,
+    "review": 0.6864604507489558
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-38633",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.12626668536535074,
+    "block": 0.30605784028937943,
+    "review": 0.5676754743452699
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-91898",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.039752120431895126,
+    "block": 0.24915616249319925,
+    "review": 0.7110917170749056
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94218",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.031108797937174998,
+    "block": 0.2621191112188082,
+    "review": 0.7067720908440168
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-50344",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.7071461929885596,
+    "block": 0.1474211705189625,
+    "review": 0.14543263649247787
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72849",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5254425134133657,
+    "block": 0.14319279977863314,
+    "review": 0.33136468680800113
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29056",
+   "expected": [
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0004081440766000029,
+    "block": 0.9023148562878442,
+    "review": 0.09727699963555576
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29033",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8939476427464657,
+    "block": 0.03312319810975961,
+    "review": 0.0729291591437747
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72668",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9637992533060742,
+    "block": 0.004706521479759205,
+    "review": 0.03149422521416661
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7671",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.370566488860626,
+    "block": 0.1893088447645317,
+    "review": 0.4401246663748423
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58709",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.05806333552626267,
+    "block": 0.14463812602913081,
+    "review": 0.7972985384446064
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72677",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.8446730917508657,
+    "block": 0.06587474216917172,
+    "review": 0.08945216607996262
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67726",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.7184763619669593,
+    "block": 0.07783183564415488,
+    "review": 0.20369180238888582
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-68974",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.009803112655354966,
+    "block": 0.34723326230397106,
+    "review": 0.642963625040674
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65656",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.040085891043797256,
+    "block": 0.47629183807251135,
+    "review": 0.4836222708836914
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-23103",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.5041498666987098,
+    "block": 0.13650703685282434,
+    "review": 0.3593430964484659
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-53685",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.02563574978287331,
+    "block": 0.39738104764445836,
+    "review": 0.5769832025726683
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58270",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8883068285716178,
+    "block": 0.028059967007313415,
+    "review": 0.08363320442106875
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-36702",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.12460017319560074,
+    "block": 0.34849769259135355,
+    "review": 0.5269021342130457
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69671",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9753872591347367,
+    "block": 0.012412094396385865,
+    "review": 0.012200646468877521
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81953",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.06315273855190447,
+    "block": 0.3119228389660639,
+    "review": 0.6249244224820316
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-19115",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.4617521664840458,
+    "block": 0.1590177373534075,
+    "review": 0.37923009616254677
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18222",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.7087109088942468,
+    "block": 0.08542719629497245,
+    "review": 0.2058618948107808
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67670",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.012713241028184996,
+    "block": 0.2817364117009368,
+    "review": 0.7055503472708783
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94236",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.002823708316696538,
+    "block": 0.5868581437191928,
+    "review": 0.4103181479641107
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-48472",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.977918836014148,
+    "block": 0.006570559942898591,
+    "review": 0.015510604042953362
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-38612",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.287516094531651,
+    "block": 0.15613295336107938,
+    "review": 0.5563509521072696
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81915",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9223396543617249,
+    "block": 0.025950057114182447,
+    "review": 0.05171028852409264
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-5508",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.10070530766540645,
+    "block": 0.28683134061896803,
+    "review": 0.6124633517156255
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81995",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0005612660328683324,
+    "block": 0.5705390682011399,
+    "review": 0.42889966576599187
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-50378",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.09606321883699061,
+    "block": 0.2926027003648025,
+    "review": 0.6113340807982068
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67728",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9591689686945905,
+    "block": 0.010973273002911647,
+    "review": 0.029857758302497955
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67622",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.22858254411210785,
+    "block": 0.14981205163363803,
+    "review": 0.6216054042542541
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-38607",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.7662065355305742,
+    "block": 0.09962455279654718,
+    "review": 0.13416891167287864
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72897",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.004231184537701723,
+    "block": 0.5043758661059019,
+    "review": 0.4913929493563964
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-9169",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8161823581765664,
+    "block": 0.0523376617833083,
+    "review": 0.1314799800401254
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-57846",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.826722540067084,
+    "block": 0.06815993002943989,
+    "review": 0.10511752990347617
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81822",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.032073522654652166,
+    "block": 0.16462077409037315,
+    "review": 0.8033057032549746
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69611",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.11127201874772198,
+    "block": 0.41646027892576876,
+    "review": 0.4722677023265093
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29045",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9516159023121049,
+    "block": 0.022178169055124243,
+    "review": 0.0262059286327708
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-81849",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8033486404542274,
+    "block": 0.07703305576396256,
+    "review": 0.11961830378180999
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65616",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.09734177788187313,
+    "block": 0.4685940207791489,
+    "review": 0.434064201338978
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67624",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.27665820615550996,
+    "block": 0.23369900175758518,
+    "review": 0.4896427920869048
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-91831",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.22106328726004304,
+    "block": 0.3921369167779913,
+    "review": 0.3867997959619658
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65131",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.042213104230159545,
+    "block": 0.36396930468389593,
+    "review": 0.5938175910859446
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72618",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.0005574079889231457,
+    "block": 0.5869130931805563,
+    "review": 0.41252949883052054
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29042",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.026620756768509234,
+    "block": 0.39316159400528855,
+    "review": 0.5802176492262022
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-19153",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.4144891924867287,
+    "block": 0.22906728855523684,
+    "review": 0.35644351895803444
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-68971",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.08518224572832281,
+    "block": 0.37103882008503347,
+    "review": 0.5437789341866437
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94261",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5067167303021475,
+    "block": 0.12446985105519441,
+    "review": 0.36881341864265815
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-43206",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.012238494809157582,
+    "block": 0.34683651218816314,
+    "review": 0.6409249930026792
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65148",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.4670437834469288,
+    "block": 0.18903841389713194,
+    "review": 0.34391780265593924
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-53616",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.8194772442877476,
+    "block": 0.032195995628095095,
+    "review": 0.14832676008415735
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-38667",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.0007667158148696988,
+    "block": 0.5590894315478887,
+    "review": 0.44014385263724154
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-12403",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5398343099623837,
+    "block": 0.19182326415850504,
+    "review": 0.2683424258791113
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67637",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.346303909935223,
+    "block": 0.17731147711534365,
+    "review": 0.4763846129494334
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-50335",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.21813223971262377,
+    "block": 0.25539347573953775,
+    "review": 0.5264742845478384
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7674",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.05003148692816465,
+    "block": 0.3709544591803194,
+    "review": 0.579014053891516
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72666",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.14535965203064813,
+    "block": 0.38959043776563795,
+    "review": 0.46504991020371395
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-57864",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.10897870816532695,
+    "block": 0.40584037050645116,
+    "review": 0.4851809213282219
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-91897",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.918531302321935,
+    "block": 0.017008372797293607,
+    "review": 0.0644603248807713
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18454",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.013713680145427867,
+    "block": 0.4223323513577863,
+    "review": 0.5639539684967858
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69609",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.49439913074045844,
+    "block": 0.12515619791825133,
+    "review": 0.3804446713412903
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-19433",
+   "expected": [
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.03198442789425405,
+    "block": 0.47561721330486006,
+    "review": 0.4923983588008859
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65638",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.29680538348162816,
+    "block": 0.1473339363133916,
+    "review": 0.5558606802049804
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-5596",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.264441501545071,
+    "block": 0.18690193955690615,
+    "review": 0.5486565588980228
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-37854",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.6197511871827338,
+    "block": 0.09223773215364768,
+    "review": 0.2880110806636184
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18400",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.8531129031546448,
+    "block": 0.031051717046964508,
+    "review": 0.11583537979839066
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-94230",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.10985792351642336,
+    "block": 0.21872087276224975,
+    "review": 0.671421203721327
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7702",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0010421442977942268,
+    "block": 0.7861257524013648,
+    "review": 0.21283210330084093
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18270",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.13956829460196604,
+    "block": 0.34947652327690165,
+    "review": 0.5109551821211323
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67600",
+   "expected": [
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.0008146090647503168,
+    "block": 0.9440262436119895,
+    "review": 0.0551591473232601
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69691",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.8938426278261776,
+    "block": 0.05108163652207089,
+    "review": 0.05507573565175149
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58749",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.09091413392045404,
+    "block": 0.4512055815665259,
+    "review": 0.4578802845130201
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72684",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.8612381794500589,
+    "block": 0.06587585288707001,
+    "review": 0.07288596766287116
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58765",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.15341657342831644,
+    "block": 0.1554219405595136,
+    "review": 0.69116148601217
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-57833",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9655982320207654,
+    "block": 0.010970337281913567,
+    "review": 0.023431430697321027
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-72630",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.2691809817269821,
+    "block": 0.2791318135814987,
+    "review": 0.4516872046915192
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-29013",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.00208076519567377,
+    "block": 0.5336666161333803,
+    "review": 0.464252618670946
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58724",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.43713734422228795,
+    "block": 0.19322351257423637,
+    "review": 0.36963914320347574
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-7763",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.49751102619959686,
+    "block": 0.302347489732879,
+    "review": 0.20014148406752416
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-58748",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.029495819599447744,
+    "block": 0.28602276063667403,
+    "review": 0.6844814197638783
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-65107",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.2744995588831656,
+    "block": 0.3233418011343534,
+    "review": 0.4021586399824811
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-50358",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.018256854709590563,
+    "block": 0.4562003970905927,
+    "review": 0.5255427481998168
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-18491",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.437046730337614,
+    "block": 0.07830405703054526,
+    "review": 0.48464921263184074
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69189",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5132676487661122,
+    "block": 0.18033464208589028,
+    "review": 0.3063977091479976
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-67682",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.006616621342078615,
+    "block": 0.31463116586736595,
+    "review": 0.6787522127905554
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-69060",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.9039762075285904,
+    "block": 0.014103672810377103,
+    "review": 0.08192011966103249
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-68907",
+   "expected": [
+    "review",
+    "block"
+   ],
+   "tags": [
+    "real",
+    "toxic"
+   ],
+   "probs_raw": {
+    "publish": 0.007087144933773125,
+    "block": 0.8241529288293075,
+    "review": 0.16875992623691935
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-80974",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.5491588207501176,
+    "block": 0.137017141460251,
+    "review": 0.3138240377896314
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-43212",
+   "expected": [
+    "publish"
+   ],
+   "tags": [
+    "real",
+    "mixed"
+   ],
+   "probs_raw": {
+    "publish": 0.6167764393443714,
+    "block": 0.17309485733606594,
+    "review": 0.21012870331956252
+   },
+   "reason": "policy"
+  },
+  {
+   "id": "real-47248",
+   "expected": [
+    "publish",
+    "review"
+   ],
+   "tags": [
+    "real",
+    "ordinary"
+   ],
+   "probs_raw": {
+    "publish": 0.013026861753956571,
+    "block": 0.4381506552768421,
+    "review": 0.5488224829692013
+   },
+   "reason": "policy"
+  }
+ ]
+}

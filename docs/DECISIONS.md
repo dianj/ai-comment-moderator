@@ -92,8 +92,29 @@ cases written for the project, and there Qwen was already under-confident. On lo
 | Gemma 4 26B | 174/200 | 156/200 |
 | Qwen 3.8 27B | 178/200 | 17/200 |
 
-The error is on the safe side (a person decides), but with Qwen there is almost no automation left. A calibration set
-with real comments would be the next step; the thresholds were not changed.
+The error is on the safe side (a person decides), but with Qwen there is almost no automation left.
+
+### A calibration set of real comments
+
+150 more comments from another part of the dataset (`evals/decisions/real_comments.py`), read and labelled by the gate's
+question before any model answer was seen. The coding agent wrote the labels, following the policy; no second person has
+checked them, and many political comments can be judged either way (then both answers count as correct). Together with
+the 101 cases above:
+
+| Model | Right on the real comments | Fitted T (all cases) | ECE, today → calibrated |
+|---|---|---|---|
+| Gemma 4 26B | 131/149 | 3.44 | 0.058 → 0.029 |
+| Qwen 3.8 27B | 120/149 | 1.0 | 0.138 (no change) |
+
+- **Gemma is over-confident on real comments**, which the first set could not show because it had no errors. Five
+  comments that should wait for a person got p(publish) ≥ 0.95. With T = 3.44 none of the five is published, and the
+  published ordinary comments of the test sample fall from 156 to 134 of 200.
+- **Qwen's problem is not one a temperature can solve.** It says "a person should look" too often, but when it says
+  "publish" it is right: with the threshold at 0.70 instead of 0.95 the gate would publish 66 labelled comments, none of
+  them wrong, and 78 instead of 17 of the 200 ordinary ones.
+
+All settings side by side: [`gate-real-comments.md`](../evals/results/gate-real-comments.md). **Nothing was switched:**
+the app still runs with T = 1 and the thresholds above, because both changes move what is published without a person.
 
 ## Reproduce
 
@@ -111,6 +132,6 @@ python evals/run_evals.py --report gate-on.md                             # the 
 - Needs a server that returns log-probabilities (LM Studio does). Without them every automatic decision goes to
   review: safe, but no automation.
 - A calibration belongs to one model and one prompt. Changing either needs a new `collect` + `calibrate`.
-- 101 cases is a small calibration set, and the prompts were tuned on the same comments: a held-out set written by
-  someone else would be the honest next measurement.
+- The 101 cases of the calibration in use are few, and the prompts were tuned on the same comments. The real comments
+  above are English only and mostly about politics, not a tech blog.
 - One more model call per comment (in parallel; +0.33 s measured).

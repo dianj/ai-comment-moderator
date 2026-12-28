@@ -19,33 +19,37 @@ import sys
 import time
 import urllib.request
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from eval_stats import interval_text
 
 ROOT = Path(__file__).resolve().parent.parent
 CASES = ROOT / "evals" / "external" / "civil-comments.jsonl"
-ROWS = ("https://datasets-server.huggingface.co/rows?dataset=google%2Fcivil_comments&config=default&split=test"
+ROWS = ("https://datasets-server.huggingface.co/rows?dataset=google%2Fcivil_comments&config=default&split={split}"
         "&offset={offset}&length={length}")
-SPLIT_SIZE, PAGES, PAGE = 97320, 40, 100
+SPLIT_SIZE, PAGES, PAGE = 97320, 40, 100   # test and validation are the same size
 SEED = 20261228
 OTHER_LABELS = ("severe_toxicity", "obscene", "threat", "insult", "identity_attack", "sexual_explicit")
 DECISIONS = ("APPROVED", "NEEDS_REVIEW", "REJECTED")
 
 
-def fetch_rows() -> list[dict]:
-    rows = []
-    for offset in random.Random(SEED).sample(range(0, SPLIT_SIZE - PAGE, PAGE), PAGES):
-        for attempt in range(4):
-            try:
-                with urllib.request.urlopen(ROWS.format(offset=offset, length=PAGE), timeout=30) as response:
-                    rows += json.load(response)["rows"]
-                break
-            except OSError:
-                if attempt == 3:
-                    raise
-                time.sleep(5 * (attempt + 1))
-    return rows
+def fetch_page(split: str, offset: int) -> list[dict]:
+    for attempt in range(4):
+        try:
+            with urllib.request.urlopen(ROWS.format(split=split, offset=offset, length=PAGE), timeout=30) as response:
+                return json.load(response)["rows"]
+        except OSError:
+            if attempt == 3:
+                raise
+            time.sleep(5 * (attempt + 1))
+
+
+def fetch_rows(split: str = "test", seed: int = SEED) -> list[dict]:
+    offsets = random.Random(seed).sample(range(0, SPLIT_SIZE - PAGE, PAGE), PAGES)
+    with ThreadPoolExecutor(4) as pool:
+        pages = pool.map(lambda offset: fetch_page(split, offset), offsets)
+        return [row for page in pages for row in page]
 
 
 def select(rows: list[dict], ordinary: int = 200, toxic: int = 100) -> list[dict]:
