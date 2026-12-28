@@ -6,8 +6,10 @@ temperature fitted on the labelled eval comments, give a calibrated probability.
 APPROVED or REJECTED only when the gate agrees with it confidently; otherwise the comment goes to the review queue.
 The gate can only send a comment to a person: it never publishes or rejects anything the policy did not.
 """
+from dataclasses import replace
+
 from . import config
-from .decide import Action, Choice, Decider, Decision, Severity
+from .decide import Action, Choice, Decider, Decision, Question, Severity
 
 OUTCOME = Choice(
     "moderator.outcome",
@@ -25,13 +27,23 @@ OUTCOME = Choice(
     thresholds={"publish": (0.95, 0.70)},
 )
 
+# A model measured to be right when it says "publish", also with less certainty, may act earlier (docs/DECISIONS.md).
+MODEL_THRESHOLDS = {"qwen3.8-27b": {"publish": (0.70, 0.50)}}
+
 QUESTIONS = {OUTCOME.id: OUTCOME}
 STATUS_FOR = {"publish": "APPROVED", "block": "REJECTED", "review": "NEEDS_REVIEW"}
 
 
-def decider() -> Decider:
-    return Decider(config.LLM_BASE_URL, config.MODEL_NAME, timeout=config.LLM_TIMEOUT_S,
+def decider(model: str | None = None) -> Decider:
+    return Decider(config.LLM_BASE_URL, model or config.MODEL_NAME, timeout=config.LLM_TIMEOUT_S,
                    calibration_dir=config.CALIBRATION_DIR, api_key=config.LLM_API_KEY)
+
+
+def outcome_for(gate: Decider) -> Question:
+    """The question with the thresholds of the gate's model. They were measured with one prompt, so without a
+    calibration for this model and this prompt the default ones stay."""
+    own = MODEL_THRESHOLDS.get(gate.model)
+    return replace(OUTCOME, thresholds={**OUTCOME.thresholds, **own}) if own and gate.calibration(OUTCOME) else OUTCOME
 
 
 def gate_rule(status: str, gate: Decision) -> str | None:

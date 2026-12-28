@@ -38,7 +38,8 @@ async def moderate(author: str, content: str) -> ModerationResult:
                        reasoning_effort=config.REASONING_EFFORT or "default")
         gate_task = None
         if config.DECISION_GATE:
-            gate_task = asyncio.create_task(decisions.decider().ask(decisions.OUTCOME, gate_text(author, content)))
+            gate = decisions.decider()
+            gate_task = asyncio.create_task(gate.ask(decisions.outcome_for(gate), gate_text(author, content)))
         try:
             result = await llm.classify(author, content)
         except llm.LLMError as e:
@@ -54,9 +55,9 @@ async def moderate(author: str, content: str) -> ModerationResult:
                            verdict={"decision": v.decision, "category": v.category,
                                     "toxicity_score": v.toxicity_score, "reason": detectors.mask(v.reason)})
         if gate_task is not None:
-            gate = await gate_task           # never raises: an unreachable model is an "unknown" decision
-            details["gate"] = gate.record.model_dump(mode="json")
-            decision = policy.apply_gate(decision, gate)
+            answer = await gate_task         # never raises: an unreachable model is an "unknown" decision
+            details["gate"] = answer.record.model_dump(mode="json")
+            decision = policy.apply_gate(decision, answer)
 
     details.update(rule=decision.rule, total_latency_ms=int((time.perf_counter() - start) * 1000))
     return ModerationResult(decision, details)

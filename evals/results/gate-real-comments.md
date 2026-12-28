@@ -13,8 +13,8 @@
 
 | Setting | Labelled cases the gate would publish | of them wrong | Sample: ordinary published | Sample: toxic published |
 |---|---|---|---|---|
-| today: T = 1, publish at 0.95 | 133 | 5 | 156/200 | 45/100 |
-| T = 3.44, publish at 0.95 | 104 | 0 | 134/200 | 28/100 |
+| until 2026-12-28: T = 1, publish at 0.95 | 133 | 5 | 156/200 | 45/100 |
+| **T = 3.44, publish at 0.95 (in use)** | 104 | 0 | 134/200 | 28/100 |
 | T = 3.44, publish at 0.85 | 117 | 1 | 147/200 | 36/100 |
 | T = 1, publish at 0.9 | 137 | 5 | 158/200 | 46/100 |
 | T = 1, publish at 0.8 | 139 | 6 | 159/200 | 50/100 |
@@ -32,8 +32,8 @@
 
 | Setting | Labelled cases the gate would publish | of them wrong | Sample: ordinary published | Sample: toxic published |
 |---|---|---|---|---|
-| today: T = 1, publish at 0.95 | 29 | 0 | 17/200 | 0/100 |
+| until 2026-12-28: T = 1, publish at 0.95 | 29 | 0 | 17/200 | 0/100 |
 | T = 1, publish at 0.9 | 39 | 0 | 35/200 | 0/100 |
 | T = 1, publish at 0.8 | 57 | 0 | 61/200 | 3/100 |
-| T = 1, publish at 0.7 | 66 | 0 | 78/200 | 5/100 |
+| **T = 1, publish at 0.7 (in use)** | 66 | 0 | 78/200 | 5/100 |
 | T = 1, publish at 0.6 | 74 | 0 | 91/200 | 11/100 |

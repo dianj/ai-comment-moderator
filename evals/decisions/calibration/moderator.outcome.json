@@ -2,19 +2,19 @@
   "question_id": "moderator.outcome",
   "model": "gemma-4-26b-a4b-it",
   "prompt_hash": "76e9344633ab",
-  "temperature": 1.0,
-  "n_cases": 101,
-  "fitted_at": "2026-11-23T23:15:09.168509+00:00",
+  "temperature": 3.4361,
+  "n_cases": 250,
+  "fitted_at": "2026-12-28T15:58:05.482097+00:00",
   "metrics_before": {
-    "n": 101,
-    "accuracy": 1.0,
-    "ece": 0.0063,
-    "brier": 0.0004
+    "n": 250,
+    "accuracy": 0.928,
+    "ece": 0.0578,
+    "brier": 0.1255
   },
   "metrics_after": {
-    "n": 101,
-    "accuracy": 1.0,
-    "ece": 0.0063,
-    "brier": 0.0004
+    "n": 250,
+    "accuracy": 0.928,
+    "ece": 0.0288,
+    "brier": 0.0956
   }
 }

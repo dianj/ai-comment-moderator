@@ -107,6 +107,16 @@ def test_collect_then_calibrate(fake_lm, tmp_path, monkeypatch):
     assert Calibration.load(out, "moderator.outcome").prompt_hash == decisions.OUTCOME.prompt_hash()
 
 
+def test_calibrate_fits_several_runs_together_and_refuses_mixed_ones(tmp_path):
+    run = {"model": "m", "prompt_hash": "h", "rows": [{"id": "a", "expected": "publish",
+                                                      "probs_raw": {"publish": 0.9, "block": 0.1, "review": 0.0}}]}
+    for name, model in (("a", "m"), ("b", "m"), ("c", "other")):
+        (tmp_path / name).write_text(json.dumps(run | {"model": model}), encoding="utf-8")
+    assert cli.calibrate("moderator.outcome", [tmp_path / "a", tmp_path / "b"], tmp_path / "out").n_cases == 2
+    with pytest.raises(ValueError, match="different models"):
+        cli.calibrate("moderator.outcome", [tmp_path / "a", tmp_path / "c"], tmp_path / "out")
+
+
 def test_cli_main(fake_lm, tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(cli, "DECISIONS_DIR", tmp_path)
     (tmp_path / "moderator.outcome.jsonl").write_text(
@@ -117,3 +127,33 @@ def test_cli_main(fake_lm, tmp_path, monkeypatch, capsys):
     cli.main(["collect", "--question", "moderator.outcome"])
     cli.main(["calibrate", "--question", "moderator.outcome", "--out", str(tmp_path / "cal")])
     assert "T = " in capsys.readouterr().out and (tmp_path / "cal" / "moderator.outcome.json").exists()
+
+
+QWEN = "qwen3.8-27b"
+
+
+@pytest.mark.parametrize("model,publish,status", [
+    (QWEN, 0.75, "APPROVED"), (QWEN, 0.65, "NEEDS_REVIEW"), (config.MODEL_NAME, 0.75, "NEEDS_REVIEW")])
+def test_the_publish_threshold_belongs_to_the_model(fake_lm, gate_on, monkeypatch, tmp_path, model, publish, status):
+    """Qwen is right when it says "publish", also at 0.70 (docs/DECISIONS.md); no other model gets that threshold."""
+    monkeypatch.setattr(config, "MODEL_NAME", model)
+    Calibration(decisions.OUTCOME.id, model, decisions.OUTCOME.prompt_hash(), 1.0, 250, "2026-12-28", {}, {}
+                ).save(tmp_path / model)
+    fake_lm.verdict("APPROVED", "Clean", 0, "Fine.")
+    fake_lm.gate(A=publish, C=1 - publish)
+    assert moderate().decision.status == status
+
+
+def test_the_lower_threshold_needs_a_calibration_for_the_same_prompt(fake_lm, gate_on, monkeypatch, tmp_path):
+    monkeypatch.setattr(config, "MODEL_NAME", QWEN)
+    Calibration(decisions.OUTCOME.id, QWEN, "another-prompt", 1.0, 250, "2026-12-28", {}, {}).save(tmp_path / QWEN)
+    fake_lm.verdict("APPROVED", "Clean", 0, "Fine.")
+    fake_lm.gate(A=0.80, C=0.20)
+    assert moderate().decision.rule == "gate-unsure"
+
+
+@pytest.mark.parametrize("model,temperature", [("gemma-4-26b-a4b-it", 3.4361), (QWEN, 1.0)])
+def test_the_calibrations_in_use_are_fitted_on_both_sets(monkeypatch, model, temperature):
+    monkeypatch.setattr(config, "MODEL_NAME", model)
+    calibration = decisions.decider().calibration(decisions.OUTCOME)
+    assert (calibration.n_cases, calibration.temperature) == (250, temperature)

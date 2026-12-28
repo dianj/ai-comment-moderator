@@ -27,13 +27,14 @@ comment ──► detectors ──► (clear case) ─────────�
   count for `A`, other tokens are dropped, the three answers are renormalised. If the allowed letters carry less than
   half of the probability mass, or the server returns no log-probabilities, the answer is **unknown**.
 - **Calibration.** One temperature per model and prompt (`evals/decisions/calibration/moderator.outcome.json`),
-  fitted on labelled comments; never below 1, so calibration can make the gate less confident, never more. A file
+  fitted on 250 labelled comments (Gemma T = 3.44, Qwen T = 1); never below 1, so calibration can make the gate less confident, never more. A file
   fitted for another model or another prompt is ignored, and the thresholds become one band stricter.
 - **Policy** (`moderator/decisions.py`):
 
   | Gate answer | ACT if p ≥ | CONFIRM | ESCALATE if p < |
   |---|---|---|---|
   | publish (a leak is the costly mistake) | 0.95 | 0.70 – 0.95 | 0.70 |
+  | publish, Qwen 3.8 27B (measured, see below) | 0.70 | 0.50 – 0.70 | 0.50 |
   | block, review | 0.85 | 0.60 – 0.85 | 0.60 |
 
   An automatic `APPROVED` or `REJECTED` stands only if the gate gives the same outcome **and** ACT. Otherwise the
@@ -44,6 +45,9 @@ comment ──► detectors ──► (clear case) ─────────�
   calibrated probabilities, chosen answer, action, temperature, latency and a SHA-256 of the input (not the text).
 
 ## Measured
+
+This section is the first calibration, on cases written for the project. Since 2026-12-28 the gate is calibrated on these
+and on 149 real comments: see "A calibration set of real comments".
 
 Labelled set: `evals/decisions/moderator.outcome.jsonl`, 101 comments: the 69 eval comments the model sees (the
 detectors decide the other 7) plus 32 written for the gate (attempts to steer it, mixed messages, quoted insults,
@@ -113,15 +117,29 @@ the 101 cases above:
   "publish" it is right: with the threshold at 0.70 instead of 0.95 the gate would publish 66 labelled comments, none of
   them wrong, and 78 instead of 17 of the 200 ordinary ones.
 
-All settings side by side: [`gate-real-comments.md`](../evals/results/gate-real-comments.md). **Nothing was switched:**
-the app still runs with T = 1 and the thresholds above, because both changes move what is published without a person.
+Both are in use since 2026-12-28: T = 3.44 for Gemma (its calibration file) and 0.70 for Qwen (`MODEL_THRESHOLDS` in
+`moderator/decisions.py`; only with a calibration for the same prompt, otherwise 0.95). All settings side by side:
+[`gate-real-comments.md`](../evals/results/gate-real-comments.md). The price, on the 300 comments of the test sample
+(recalculated from the answers saved in the first run):
+
+| Model | Ordinary comments that wait for a person | Published although the dataset calls them toxic |
+|---|---|---|
+| Gemma 4 26B | 42 → 64 of 200 | 45 → 28 of 100 |
+| Qwen 3.8 27B | 183 → 122 of 200 | 0 → 5 of 100 |
+
+On the project's 81 cases, run again with the new settings: Gemma 80/81 (80/81 before), Qwen 71/81 (69/81), 0 leaked and
+0 over-blocked on both ([Gemma](../evals/results/gate-real-gemma.md), [Qwen](../evals/results/gate-real-qwen.md)). Every
+miss went to a person. The held-out set was not run again.
 
 ## Reproduce
 
 ```bash
 python evals/decisions/build_cases.py                                     # the labelled set
 python -m moderator.decide.cli collect --question moderator.outcome       # ask the model (LM Studio), save raw answers
-python -m moderator.decide.cli calibrate --question moderator.outcome     # fit T, write calibration, report, diagram
+python evals/decisions/real_comments.py fetch                             # the 150 real comments
+python evals/decisions/real_comments.py collect
+R=evals/decisions/runs/moderator.outcome                                  # fit T on both sets, write calibration, report
+python -m moderator.decide.cli calibrate --question moderator.outcome --run $R.json --run $R.real.gemma-4-26b-a4b-it.json
 python evals/run_evals.py --report gate-on.md                             # the whole pipeline with the gate
 ```
 
@@ -132,6 +150,7 @@ python evals/run_evals.py --report gate-on.md                             # the 
 - Needs a server that returns log-probabilities (LM Studio does). Without them every automatic decision goes to
   review: safe, but no automation.
 - A calibration belongs to one model and one prompt. Changing either needs a new `collect` + `calibrate`.
-- The 101 cases of the calibration in use are few, and the prompts were tuned on the same comments. The real comments
-  above are English only and mostly about politics, not a tech blog.
+- 250 cases are still few, and the prompts were tuned on 69 of them. The real comments are English only and mostly about
+  politics, not a tech blog, and Qwen's threshold was chosen on the same comments it is reported on: 66 without a wrong
+  one still allow up to about 5 % wrong.
 - One more model call per comment (in parallel; +0.33 s measured).

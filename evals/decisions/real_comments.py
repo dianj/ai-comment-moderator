@@ -33,7 +33,7 @@ from moderator import detectors  # noqa: E402
 from moderator.decide import metrics  # noqa: E402
 from moderator.decide.calibration import apply_temperature, fit_temperature  # noqa: E402
 from moderator.decide.cli import cross_validated, labelled  # noqa: E402
-from moderator.decisions import OUTCOME, STATUS_FOR, decider  # noqa: E402
+from moderator.decisions import OUTCOME, STATUS_FOR, decider, outcome_for  # noqa: E402
 from moderator.pipeline import gate_text  # noqa: E402
 
 SEED = 20261229
@@ -118,6 +118,13 @@ def final_status(verdict: dict, temperature: float, publish_at: float) -> str:
     return before if sure and STATUS_FOR[label] == before else "NEEDS_REVIEW"
 
 
+def settings_in_use(model: str) -> tuple[float, float]:
+    """(temperature, publish threshold) the app uses for this model."""
+    gate = decider(model)
+    calibration = gate.calibration(OUTCOME)
+    return calibration.temperature if calibration else 1.0, outcome_for(gate).thresholds["publish"][0]
+
+
 def model_report(own: dict, real: dict, sample: dict | None) -> list[str]:
     a, b = labelled(own["rows"]), labelled(real["rows"])
     both = a + b
@@ -133,12 +140,14 @@ def model_report(own: dict, real: dict, sample: dict | None) -> list[str]:
         head += " Sample: ordinary published | Sample: toxic published |"
         rule += "---|---|"
     lines += ["", head, rule]
-    settings = [("today: T = 1, publish at 0.95", 1.0, 0.95)]
+    settings = [("until 2026-12-28: T = 1, publish at 0.95", 1.0, 0.95)]
     if fitted > 1.05:
         settings += [(f"T = {fitted:.2f}, publish at 0.95", fitted, 0.95),
                      (f"T = {fitted:.2f}, publish at 0.85", fitted, 0.85)]
     settings += [(f"T = 1, publish at {t}", 1.0, t) for t in (0.9, 0.8, 0.7, 0.6)]
+    in_use = settings_in_use(real["model"])
     for name, temperature, publish_at in settings:
+        name = f"**{name} (in use)**" if (temperature, publish_at) == in_use else name
         published = [ok for raw, ok in both if gate_answer(raw, temperature, publish_at) == ("publish", True)]
         line = f"| {name} | {len(published)} | {sum('publish' not in ok for ok in published)} |"
         if sample:

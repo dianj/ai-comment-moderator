@@ -4,8 +4,9 @@
     python -m moderator.decide.cli calibrate --question moderator.outcome
 
 `collect` asks the configured model once per case and saves the raw probabilities (evals/decisions/runs/), so
-`calibrate` can be repeated without the model. "After" metrics are 5-fold cross-validated: each fold is scored
-with a temperature fitted on the other four, so the numbers are not measured on the data the fit saw.
+`calibrate` can be repeated without the model. Several --run files are fitted together. "After" metrics are 5-fold
+cross-validated: each fold is scored with a temperature fitted on the other four, so the numbers are not measured on
+the data the fit saw.
 Cases: one JSON object per line: {"id", "text", "context"?, "expected": label | [labels] | "unclear", "tags"}.
 """
 import argparse
@@ -123,8 +124,16 @@ async def collect(question_id: str, cases_path: Path, out: Path) -> dict:
     return run
 
 
-def calibrate(question_id: str, run_path: Path, out_dir: Path) -> Calibration:
-    run = json.loads(run_path.read_text(encoding="utf-8"))
+def merged(paths: list[Path]) -> dict:
+    """Several saved runs as one. They must come from the same model and prompt."""
+    runs = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+    if len({(r["model"], r["prompt_hash"]) for r in runs}) != 1:
+        raise ValueError("the runs are from different models or prompts")
+    return runs[0] | {"rows": [row for r in runs for row in r["rows"]]}
+
+
+def calibrate(question_id: str, run_paths: Path | list[Path], out_dir: Path) -> Calibration:
+    run = merged(run_paths if isinstance(run_paths, list) else [run_paths])
     items = labelled(run["rows"])
     temperature = fit_temperature(items)
     cv_items = cross_validated(items)
@@ -147,7 +156,7 @@ def main(argv=None):
     c.add_argument("--cases", type=Path)
     k = sub.add_parser("calibrate")
     k.add_argument("--question", required=True)
-    k.add_argument("--run", type=Path)
+    k.add_argument("--run", type=Path, action="append")
     k.add_argument("--out", type=Path, default=DECISIONS_DIR / "calibration")
     args = parser.parse_args(argv)
     run_path = DECISIONS_DIR / "runs" / f"{args.question}.json"

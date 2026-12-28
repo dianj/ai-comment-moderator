@@ -67,14 +67,14 @@ def test_a_recorded_decision_under_other_settings():
     assert rc.final_status({"decision": "REJECTED", "rule": "pii-detector", "category": "PII"}, 1.0, 0.5) == "REJECTED"
 
 
-def test_today_s_settings_reproduce_the_recorded_decisions_and_the_report_refuses_mixed_models():
+def test_the_first_settings_reproduce_the_recorded_decisions_and_the_report_refuses_mixed_models():
     own = {"model": "m", "prompt_hash": "h", "rows": [{"id": "a", "expected": ["publish"],
                                                       "probs_raw": {"publish": 0.99, "block": 0.01, "review": 0.0}}]}
     real = own | {"rows": [{"id": "real-1", "expected": ["review"],
                             "probs_raw": {"publish": 0.97, "block": 0.01, "review": 0.02}}]}
     sample = {"records": [{"group": "ordinary", "verdict": verdict("APPROVED", "clean", p=(0.99, 0.01, 0.0))}]}
     text = rc.report([(own, real, sample)])
-    assert "| today: T = 1, publish at 0.95 | 2 | 1 | 1/1 | 0/0 |" in text
+    assert "| **until 2026-12-28: T = 1, publish at 0.95 (in use)** | 2 | 1 | 1/1 | 0/0 |" in text
     with pytest.raises(ValueError):
         rc.report([(own, real | {"model": "other"}, None)])
 
