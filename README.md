@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml/badge.svg)](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Status:** complete portfolio demo · verified 2026-12-28: 316 tests, 99 % line coverage; evals (2026-12-28) Gemma 80/81, Qwen 71/81; held-out (2026-12-08, before the gate's new calibration) 46/46 · 35/46; 0 leaked and 0 over-blocked on every run.
+**Status:** complete portfolio demo · verified 2026-12-28: 316 tests, 99 % line coverage; evals (2026-12-28) Gemma 80/81, Qwen 71/81; held-out (2026-12-28) 45/46 · 40/46; 0 leaked and 0 over-blocked on every run.
 
 A moderation pipeline for a blog's comment section, in English and Bulgarian. Every comment is checked before it is published: clean comments go live, harmful ones are blocked with a reason (and not stored), and unclear ones wait for a human moderator, who can review, override or delete them and see the full history of every decision.
 
@@ -64,7 +64,7 @@ The ranges in brackets are 95 % intervals (Wilson): with 81 comments, 80/81 mean
 
 Detectors decide 15% of the cases without an LLM call (12/81). No answer failed the schema in any run.
 
-**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model and never used for tuning: **Gemma 46/46 (92–100 %), Qwen (UD-Q3_K_XL) 35/46 (62–86 %), 0 leaked and 0 over-blocked on both** (Qwen on the earlier Q3_K_M: 36/46; before this round of fixes: Gemma 45/46, Qwen Q3_K_M 35/46). As on the development set, every Qwen miss went to review instead of being decided automatically.
+**Held-out set.** 46 comments written by someone else after the prompt was tuned (obfuscated personal data, new injection styles, Bulgarian in Latin letters, emoji-only abuse, quoted insults, sarcasm), run once per model for each version and never used for tuning. With the gate settings of 2026-12-28: **Gemma 45/46 (89–100 %), Qwen (UD-Q3_K_XL) 40/46 (74–94 %), 0 leaked and 0 over-blocked on both**. With the settings before (2026-12-08): Gemma 46/46, Qwen 35/46. The recalibrated gate is more careful with Gemma, which costs one automatic decision here, and Qwen's lower publish threshold gives it five more; every miss of both models went to review. (Older versions: Gemma 45/46; Qwen Q3_K_M 35/46, then 36/46.)
 
 **Real comments.** The 81 cases are written for this project, so they cannot show how it treats ordinary comments by real people. A fixed random sample of 300 English comments from [Civil Comments](https://huggingface.co/datasets/google/civil_comments) (CC0; news sites, each labelled by several people) was run once per model on 2026-12-28; nothing was tuned on it.
 
