@@ -82,6 +82,19 @@ Reliability diagrams: [Gemma](../evals/decisions/calibration/moderator.outcome.s
 [Gemma](../evals/decisions/calibration/moderator.outcome.md),
 [Qwen](../evals/decisions/calibration/qwen3.8-27b/moderator.outcome.md).
 
+## On real comments (2026-12-28)
+
+300 comments from a public dataset (`evals/external_sample.py`), one run per model. The gate was calibrated on short
+cases written for the project, and there Qwen was already under-confident. On longer real comments it matters more:
+
+| Model | Ordinary comments the model itself would publish | Published after the gate and the policy |
+|---|---|---|
+| Gemma 4 26B | 174/200 | 156/200 |
+| Qwen 3.8 27B | 178/200 | 17/200 |
+
+The error is on the safe side (a person decides), but with Qwen there is almost no automation left. A calibration set
+with real comments would be the next step; the thresholds were not changed.
+
 ## Reproduce
 
 ```bash

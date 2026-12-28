@@ -24,3 +24,6 @@ evals/results/*.json
 test-results/
 .coverage
 coverage.xml
+
+# Comments from a public dataset (evals/external_sample.py fetches them again)
+evals/external/
