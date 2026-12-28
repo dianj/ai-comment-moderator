@@ -78,8 +78,12 @@ def test_nothing_decided_yet(page, app_url):
 
 @pytest.mark.parametrize("lang", ["en", "bg"])
 @pytest.mark.parametrize("width", [320, 375])
-def test_on_a_phone_everything_fits(page, app_url, lang, width):
-    open_panel(page, app_url, FIGURES, width)
+@pytest.mark.parametrize("font", ["system-ui", "Verdana, 'DejaVu Sans'; letter-spacing: 0.4px"])   # wide, as on Linux
+def test_on_a_phone_everything_fits(page, app_url, lang, width, font):
+    row = FIGURES["by_category"]["Borderline"]
+    long_names = {"by_category": FIGURES["by_category"] | {"Harassment": row, "Prompt Injection": row}}
+    open_panel(page, app_url, FIGURES | long_names, width)
+    page.add_style_tag(content=f"* {{ font-family: {font}; }}")
     page.click(f"[data-lang={lang}]")
     page.click("#agreementBox summary")
     page.wait_for_selector("#auditLogList .btn-delete")

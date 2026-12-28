@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml/badge.svg)](https://github.com/dianj/ai-comment-moderator/actions/workflows/tests.yml) ![Python 3.12](https://img.shields.io/badge/python-3.12-blue) ![License: MIT](https://img.shields.io/badge/license-MIT-green)
 
-**Status:** complete portfolio demo · verified 2026-12-28: 312 tests, 99 % line coverage; evals (2026-12-28) Gemma 80/81, Qwen 71/81; held-out (2026-12-08, before the gate's new calibration) 46/46 · 35/46; 0 leaked and 0 over-blocked on every run.
+**Status:** complete portfolio demo · verified 2026-12-28: 316 tests, 99 % line coverage; evals (2026-12-28) Gemma 80/81, Qwen 71/81; held-out (2026-12-08, before the gate's new calibration) 46/46 · 35/46; 0 leaked and 0 over-blocked on every run.
 
 A moderation pipeline for a blog's comment section, in English and Bulgarian. Every comment is checked before it is published: clean comments go live, harmful ones are blocked with a reason (and not stored), and unclear ones wait for a human moderator, who can review, override or delete them and see the full history of every decision.
 
@@ -118,7 +118,7 @@ All settings are in [`.env.example`](.env.example): model URL and name, reasonin
 
 ## Testing
 
-**312 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
+**316 deterministic tests, no GPU, 99% line coverage.** A scripted fake of LM Studio (`tests/fake_lmstudio.py`) records every request and can be slow or fail on purpose. CI installs the hashed lock, audits it (`pip-audit`), runs lint and the tests on every push and keeps Playwright traces of failed browser tests; a second job builds the Docker image, scans it with Trivy and checks `/api/health`; a third checks the WordPress plugin with PHP.
 
 | Suite | What it covers |
 |---|---|
@@ -127,7 +127,7 @@ All settings are in [`.env.example`](.env.example): model URL and name, reasonin
 | `tests/test_audit.py` | No personal data in the audit log after a delete, keyed hashes, masked model reason, one-time masking of old rows, UPDATE/DELETE refused, the hash chain names a changed or removed row, required reasons, a name per moderator token |
 | `tests/test_external_sample.py` | The public sample: only clearly labelled comments, the same choice every time, a report without comment texts |
 | `tests/test_real_comments.py` | The labelled real comments for the gate: the same choice every time, a changed text is an error, no comment texts in the repo, other settings applied to recorded decisions |
-| `tests/e2e/test_agreement_box.py` | The box in the panel: figures and wording in both languages, counts instead of a percentage for few comments, the figure follows a moderator's decision, the download, nothing cut off at 320 and 375 px |
+| `tests/e2e/test_agreement_box.py` | The box in the panel: figures and wording in both languages, counts instead of a percentage for few comments, the figure follows a moderator's decision, the download, nothing cut off at 320 and 375 px, also with a wide font |
 | `tests/test_agreement.py` | Overruled publications and decided held comments counted from the audit log (the last decision counts, model outages apart); the exported cases load in the eval runner and hold no personal data |
 | `tests/test_pipeline.py` | Which cases skip the LLM, the JSON schema and reasoning setting sent to the model, every policy rule including contradictory answers, invalid answers failing closed, the audit trail |
 | `tests/test_security.py` | Admin token on every admin route, no blocked comments in the public API, length and rate limits, the delimiter cannot be closed, no internals on an outage |
