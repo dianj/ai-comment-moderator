@@ -225,7 +225,7 @@ moderator took down later (rejected or deleted; the last decision counts), and o
 decided. Comments held because the model did not answer are counted separately, and wrong rejections cannot show here,
 because rejected comments are not stored. `GET /api/admin/agreement/cases` returns the decided comments as JSON lines in
 the format of `evals/dataset.jsonl` (`evals/run_evals.py --dataset`); a comment in which the detectors find personal
-data is left out.
+data is left out. The moderator panel shows both in a fold-out box ("Moderators against the model").
 
 **Times** are stored in UTC as ISO 8601 with the offset (`2026-12-08T08:00:00+00:00`), so they mean the same on
 any server; the page shows them in the reader's local time. Databases from before this change have their comment

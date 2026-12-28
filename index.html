@@ -30,7 +30,7 @@
         .badge.APPROVED { background: #065f46; color: #6ee7b7; }
         .badge.REJECTED { background: #7f1d1d; color: #fecaca; }
         .badge.NEEDS_REVIEW { background: #92400e; color: #fcd34d; }
-        .admin-actions { margin-top: 10px; display: flex; gap: 8px; }
+        .admin-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
         .reason-form { margin-top: 10px; padding: 10px 12px; border: 1px solid #475569; border-radius: 8px; background: #0f172a; }
         .reason-form label { display: block; white-space: pre-line; font-size: 13px; color: #cbd5e1; margin-bottom: 6px; }
         .reason-form input { width: 100%; margin-bottom: 8px; }
@@ -61,6 +61,19 @@
         .action-row { padding: 6px 0; border-top: 1px solid #334155; margin-top: 6px; }
         .action-row .history-at { margin-right: 10px; }
         .rejections .block-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid #334155; margin-top: 8px; }
+        .agreement-text { margin-top: 10px; line-height: 1.5; }
+        .agreement-note { margin-top: 10px; font-size: 12px; color: #94a3b8; line-height: 1.5; }
+        .agreement-table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; font-variant-numeric: tabular-nums; }
+        .agreement-table th, .agreement-table td { padding: 7px 8px; text-align: right; border-top: 1px solid #334155; }
+        .agreement-table thead th { color: #94a3b8; border-top: none; }
+        .agreement-table th:first-child { text-align: left; font-weight: 600; }
+        #agreementDownload { margin-top: 12px; }
+        @media (max-width: 560px) {
+            .agreement-table .wide { display: none; }
+            .agreement-table { font-size: 12px; }
+            .agreement-table th, .agreement-table td { padding: 7px 0 7px 4px; }
+            .agreement-table th:first-child { padding-left: 0; }
+        }
         .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
         .chip { background: #0f172a; color: #cbd5e1; border: 1px solid #475569; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 600; cursor: pointer; }
         .chip.active { background: #2563eb; border-color: #2563eb; color: white; }
@@ -137,6 +150,10 @@
             <details id="actionsBox" class="rejections" style="display: none;">
                 <summary data-i18n="recentActions"></summary>
                 <div id="actionsList"></div>
+            </details>
+            <details id="agreementBox" class="rejections" style="display: none;">
+                <summary id="agreementSummary"></summary>
+                <div id="agreementDetails"></div>
             </details>
             <div id="adminFilters" class="filters" style="display: none;">
                 <div id="statusChips" class="chips"></div>
@@ -253,6 +270,21 @@
                 blockedUntil: 'You are blocked from commenting until {until}.',
                 recentActions: 'Recent deletions and unblocks',
                 noActions: 'None yet.',
+                agreementTitle: 'Moderators against the model: {overruled} of {total} published taken down',
+                agreementNone: 'Moderators against the model: no automatic decisions yet',
+                agreementPublished: 'Published automatically:',
+                agreementPublishedText: '{total}, of which moderators took down {overruled}.',
+                agreementHeld: 'Held for a person:',
+                agreementHeldText: '{total}: {approved} approved, {rejected} blocked, {deleted} deleted, {waiting} waiting.',
+                agreementFallback: '{n} more were held because the model did not answer.',
+                agreementNote: 'Rejected comments are not stored, so wrong rejections do not show here.',
+                agreementDownload: 'Download the decisions as test cases',
+                colPublished: 'Published',
+                colOverruled: 'Taken down',
+                colHeld: 'Held',
+                colApproved: 'Approved',
+                colBlocked: 'Blocked',
+                downloadFailed: 'The file could not be downloaded.',
                 actionDone_deleted: 'deleted',
                 actionDone_unblocked: 'unblocked',
                 noneRejected: 'No rejected comments in the last {hours} h.',
@@ -341,6 +373,21 @@
                 blockedUntil: 'Блокирани сте и не можете да коментирате до {until}.',
                 recentActions: 'Последни изтривания и отблокирания',
                 noActions: 'Още няма.',
+                agreementTitle: 'Хората срещу модела: свалени {overruled} от {total} публикувани',
+                agreementNone: 'Хората срещу модела: още няма автоматични решения',
+                agreementPublished: 'Публикувани автоматично:',
+                agreementPublishedText: '{total}, от тях свалени от модератор: {overruled}.',
+                agreementHeld: 'Задържани за човек:',
+                agreementHeldText: '{total}: одобрени {approved}, блокирани {rejected}, изтрити {deleted}, чакат {waiting}.',
+                agreementFallback: 'Още {n} са задържани, защото моделът не отговори.',
+                agreementNote: 'Отхвърлените коментари не се пазят, затова погрешните откази не личат тук.',
+                agreementDownload: 'Изтегли решенията като тестови случаи',
+                colPublished: 'Публикувани',
+                colOverruled: 'Свалени',
+                colHeld: 'Задържани',
+                colApproved: 'Одобрени',
+                colBlocked: 'Блокирани',
+                downloadFailed: 'Файлът не можа да се изтегли.',
                 actionDone_deleted: 'изтри',
                 actionDone_unblocked: 'отблокира',
                 noneRejected: 'Няма отхвърлени коментари за последните {hours} ч.',
@@ -555,6 +602,7 @@
                 more.style.display = 'none';
                 document.getElementById('rejectionsBox').style.display = 'none';
                 document.getElementById('actionsBox').style.display = 'none';
+                document.getElementById('agreementBox').style.display = 'none';
                 error.textContent = message || '';
                 list.innerHTML = '';
             };
@@ -578,7 +626,7 @@
             if (seq !== adminRequestSeq) return;
             login.style.display = 'none';
             filters.style.display = 'block';
-            if (!append) { loadRejections(); loadActions(); }
+            if (!append) { loadRejections(); loadActions(); loadAgreement(); }
             error.textContent = '';
 
             adminShown = offset + data.audit_log.length;
@@ -738,6 +786,54 @@
                     ${escapeHtml(a.target)}: “${escapeHtml(a.reason || '')}”
                 </div>`).join('') : `<div class="action-row">${escapeHtml(t('noActions'))}</div>`;
             box.style.display = 'block';
+        }
+
+        // How often moderators took down what was published automatically, and how they decided what was held.
+        const MIN_FOR_PERCENT = 20;      // of fewer comments a percentage says more than the figures can carry
+        const fill = (key, values) => escapeHtml(t(key).replace(/\{(\w+)\}/g, (_, name) => Number(values[name])));
+
+        async function loadAgreement() {
+            const box = document.getElementById('agreementBox');
+            const res = await adminFetch('/api/admin/agreement');
+            if (!res.ok) { box.style.display = 'none'; return; }
+            const { published, held, fallback, by_category } = await res.json();
+            const any = published.total || held.total;
+            const percent = published.total >= MIN_FOR_PERCENT
+                ? ` (${(100 * published.overrule_rate).toLocaleString(lang, { maximumFractionDigits: 1 })}%)` : '';
+            document.getElementById('agreementSummary').innerHTML =
+                any ? fill('agreementTitle', published) + percent : escapeHtml(t('agreementNone'));
+
+            const columns = [['published', 'colPublished', 'wide'], ['overruled', 'colOverruled', 'wide'],
+                             ['held', 'colHeld', ''], ['approved', 'colApproved', ''], ['rejected', 'colBlocked', '']];
+            const table = `
+                <table class="agreement-table">
+                    <thead><tr><th scope="col">${escapeHtml(t('category'))}</th>${columns.map(([, label, cls]) =>
+                        `<th scope="col" class="${cls}">${escapeHtml(t(label))}</th>`).join('')}</tr></thead>
+                    <tbody>${Object.entries(by_category).map(([name, row]) => `
+                        <tr><th scope="row">${escapeHtml(name)}</th>${columns.map(([key, , cls]) =>
+                            `<td class="${cls}">${Number(row[key]) || '–'}</td>`).join('')}</tr>`).join('')}</tbody>
+                </table>`;
+            const decided = published.overruled + held.approved + held.rejected;
+            document.getElementById('agreementDetails').innerHTML = `
+                ${any ? `<p class="agreement-text">
+                    <strong>${escapeHtml(t('agreementPublished'))}</strong> ${fill('agreementPublishedText', published)}<br>
+                    <strong>${escapeHtml(t('agreementHeld'))}</strong> ${fill('agreementHeldText', held)}</p>` : ''}
+                ${fallback ? `<p class="agreement-text">${fill('agreementFallback', { n: fallback })}</p>` : ''}
+                ${Object.keys(by_category).length ? table : ''}
+                <p class="agreement-note">${escapeHtml(t('agreementNote'))}</p>
+                ${decided ? `<button id="agreementDownload" class="btn-ghost" onclick="downloadCases()">${escapeHtml(t('agreementDownload'))}</button>` : ''}`;
+            box.style.display = 'block';
+        }
+
+        // A plain link cannot send the moderator's token.
+        async function downloadCases() {
+            const res = await adminFetch('/api/admin/agreement/cases');
+            if (!res.ok) return alert(t('downloadFailed'));
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(await res.blob());
+            link.download = 'moderator-cases.jsonl';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 10000);
         }
 
         async function liftBlock(id, button) {
