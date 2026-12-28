@@ -356,6 +356,21 @@ def events(comment_id: int) -> list[dict]:
     return rows
 
 
+def decision_events() -> list[dict]:
+    """Every automatic and human decision, oldest first (moderator/agreement.py)."""
+    with connect() as conn:
+        return [dict(r) for r in conn.execute(
+            "SELECT comment_id, actor, action, to_status, details FROM moderation_events"
+            " WHERE action IN ('created', 'override', 'deleted') ORDER BY id")]
+
+
+def comment_texts(ids: list[int]) -> list[dict]:
+    """id and content of these comments, by id; a deleted one is left out."""
+    wanted = set(ids)
+    with connect() as conn:
+        return [dict(r) for r in conn.execute("SELECT id, content FROM comments ORDER BY id") if r["id"] in wanted]
+
+
 # --- rejected attempts and visitor blocks (moderator/strikes.py) --------------------------------
 
 def active_block(visitor: str, now: int) -> int | None:

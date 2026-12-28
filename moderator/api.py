@@ -1,4 +1,5 @@
 """HTTP API and the single-page UI."""
+import json
 import logging
 import secrets
 import threading
@@ -8,11 +9,11 @@ from typing import Annotated, Literal
 
 import httpx
 from fastapi import BackgroundTasks, Depends, FastAPI, Header, HTTPException, Query, Request
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, Field, StringConstraints
 from starlette.concurrency import run_in_threadpool
 
-from . import config, db, pipeline, policy, strikes, webhooks
+from . import agreement, config, db, pipeline, policy, strikes, webhooks
 from .detectors import looks_bulgarian
 
 
@@ -257,6 +258,20 @@ def get_events(comment_id: int):
 def get_policy():
     """The policy in force: name, version, digest, the action per category and the review threshold."""
     return JSONResponse(policy.active().describe())
+
+
+@app.get("/api/admin/agreement", dependencies=[Depends(require_admin)])
+def get_agreement():
+    """How often moderators took down what was published automatically, and how they decided what was held."""
+    return JSONResponse(agreement.summary())
+
+
+@app.get("/api/admin/agreement/cases", dependencies=[Depends(require_admin)])
+def get_agreement_cases():
+    """The moderators' decisions as labelled eval cases (JSON lines), for evals/run_evals.py --dataset."""
+    lines = "".join(json.dumps(case, ensure_ascii=False) + "\n" for case in agreement.cases())
+    return Response(lines, media_type="application/x-ndjson",
+                    headers={"Content-Disposition": 'attachment; filename="moderator-cases.jsonl"'})
 
 
 @app.get("/api/admin/audit/verify", dependencies=[Depends(require_admin)])

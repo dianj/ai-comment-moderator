@@ -219,6 +219,14 @@ from the chain alone; keeping a copy of the last hash elsewhere (a daily export)
 `comments` keeps the current state, plus `decided_by` and `reviewed_by` / `reviewed_at` for the badges in the
 admin list. Older databases get the new columns on start-up.
 
+**Moderators against the automatic decisions** (`moderator/agreement.py`) is computed from this log, with no table of
+its own. `GET /api/admin/agreement` keeps two questions apart: of the comments published automatically, how many a
+moderator took down later (rejected or deleted; the last decision counts), and of the comments held, what the moderator
+decided. Comments held because the model did not answer are counted separately, and wrong rejections cannot show here,
+because rejected comments are not stored. `GET /api/admin/agreement/cases` returns the decided comments as JSON lines in
+the format of `evals/dataset.jsonl` (`evals/run_evals.py --dataset`); a comment in which the detectors find personal
+data is left out.
+
 **Times** are stored in UTC as ISO 8601 with the offset (`2026-12-08T08:00:00+00:00`), so they mean the same on
 any server; the page shows them in the reader's local time. Databases from before this change have their comment
 times converted once on start-up (`PRAGMA user_version` 2). Older audit rows keep the time they were written with
