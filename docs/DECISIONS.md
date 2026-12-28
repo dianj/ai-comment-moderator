@@ -129,7 +129,8 @@ Both are in use since 2026-12-28: T = 3.44 for Gemma (its calibration file) and 
 
 On the project's 81 cases, run again with the new settings: Gemma 80/81 (80/81 before), Qwen 71/81 (69/81), 0 leaked and
 0 over-blocked on both ([Gemma](../evals/results/gate-real-gemma.md), [Qwen](../evals/results/gate-real-qwen.md)). Every
-miss went to a person. The held-out set was not run again.
+miss went to a person. Held-out set (46 comments, one run, nothing tuned on it): Gemma 45/46 (46/46 before), Qwen 40/46
+(35/46), 0 leaked and 0 over-blocked, every miss sent to a person.
 
 ## Reproduce
 
